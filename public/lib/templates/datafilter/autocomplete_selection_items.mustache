@@ -30,6 +30,7 @@
     *   - value Value of the selected item.
     *   - label HTML representing the value.
     * noSelectionString String to use when no items are selected
+    * selectionId The autocomplete instance's selectionId
 
     Example context (json):
     {
@@ -37,13 +38,15 @@
             { "label": "Item label with <strong>tags</strong>", "value": "5" },
             { "label": "Another item label with <strong>tags</strong>", "value": "4" }
         ],
-        "noSelectionString": "No selection"
+        "noSelectionString": "No selection",
+        "selectionId": "1"
     }
 }}
 {{#items}}
     <span role="option" data-value="{{value}}" aria-selected="true"
-            class="badge bg-secondary text-dark clickable text-wrap text-break line-height-4 m-1">
-        {{{label}}}<i class="icon fa fa-times ps-2 me-0"></i>
+            class="badge bg-secondary text-dark clickable text-wrap text-break line-height-4 m-1"
+            aria-describedby="{{selectionId}}-remove-description">
+        {{{label}}}<i class="icon fa fa-times ps-2 me-0" aria-hidden="true"></i>
     </span>
 {{/items}}
 {{^items}}
