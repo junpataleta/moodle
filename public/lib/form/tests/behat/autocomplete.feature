@@ -4,6 +4,7 @@ Feature: Autocomplete functionality in forms
   As a user
   I need to use the autocomplete form element
 
+  @accessibility
   Scenario: Use autocomplete element which accepts a single value
     Given the following "users" exist:
       | username | firstname | lastname |
@@ -13,19 +14,24 @@ Feature: Autocomplete functionality in forms
 
     When I navigate to "Users > Privacy and policies > Data requests" in site administration
     And I follow "New request"
+    And the page should meet accessibility standards
     And I open the autocomplete suggestions list
     And I click on "Jane Jones" item in the autocomplete list
 
     Then "Jane Jones" "autocomplete_selection" should exist
+    And the page should meet accessibility standards
     # Change selection
     And I open the autocomplete suggestions list
+    And the page should meet accessibility standards
     And I click on "Sam Smith" item in the autocomplete list
     And "Sam Smith" "autocomplete_selection" should exist
     And "Jane Jones" "autocomplete_selection" should not exist
+    And the page should meet accessibility standards
     # Remove selection
     And I click on "Sam Smith" "autocomplete_selection"
     And "Sam Smith" "autocomplete_selection" should not exist
     And I should see "No selection" in the ".form-autocomplete-selection" "css_element"
+    And the page should meet accessibility standards
 
   @javascript
   Scenario: Single-select autocomplete can be cleared after being set
@@ -49,6 +55,26 @@ Feature: Autocomplete functionality in forms
     And "Course 1" "autocomplete_selection" should be visible
     And I click on "Course 1" "autocomplete_selection"
     Then "frog" "autocomplete_selection" should not exist
+
+  @javascript
+  Scenario: Selected autocomplete items can be removed with the keyboard
+    Given the following "courses" exist:
+      | fullname | shortname |
+      | Course 1 | C1        |
+    And I am on the "autocomplete-disabledif" "core_form > Fixture" page logged in as "admin"
+    And I set the field "Controls the rest" to "Course 1"
+    And the "aria-describedby" attribute of "Course 1" "autocomplete_selection" should contain "-remove-description"
+    And I set the focus on the "Controls the rest" "field"
+    When I press the shift tab key
+    And I press the enter key
+    Then "Course 1" "autocomplete_selection" should not exist
+    And the focused element is "Controls the rest" "field"
+    And I set the field "Controls the rest" to "Course 1"
+    And I set the focus on the "Controls the rest" "field"
+    And I press the shift tab key
+    And I press the space key
+    And "Course 1" "autocomplete_selection" should not exist
+    And the focused element is "Controls the rest" "field"
 
   @javascript
   Scenario: Autocomplete can control other form fields via disabledIf
