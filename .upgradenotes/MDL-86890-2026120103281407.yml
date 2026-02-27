@@ -1,0 +1,22 @@
+issueNumber: MDL-86890
+notes:
+  core:
+    - message: >-
+        The autocomplete form element templates have changed, and theme
+        overrides of them should be updated to match. In
+        `core/form_autocomplete_selection` and
+        `core/datafilter/autocomplete_selection`, the selected items container
+        no longer has `role="listbox"`, `aria-labelledby`, `tabindex`,
+        `aria-required` or `aria-multiselectable`, because
+        `core/form-autocomplete` now adds them only while items are selected.
+        Both templates also render a visually hidden element with the id
+        `{{selectionId}}-remove-description`, which holds the instruction for
+        removing a selected item. In `core/form_autocomplete_selection_items`
+        and `core/datafilter/autocomplete_selection_items`, each selected item
+        now has `aria-describedby="{{selectionId}}-remove-description"`, using
+        the new `selectionId` context variable. In
+        `core/form_autocomplete_input`, the input uses `aria-controls` instead
+        of the `list` attribute, and has `aria-required="true"` when the field
+        is required. Overrides that are not updated keep working, but miss these
+        accessibility fixes.
+      type: changed

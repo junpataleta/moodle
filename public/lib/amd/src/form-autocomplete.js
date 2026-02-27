@@ -72,21 +72,26 @@ define([
         // Find the elements in the DOM.
         var selectionElement = $(document.getElementById(state.selectionId));
 
-        index = wrapListIndex(index, selectionElement.children('[aria-selected=true]').length);
-        // Find the specified element.
-        var element = $(selectionElement.children('[aria-selected=true]').get(index));
-        // Create an id we can assign to this element.
-        var itemId = state.selectionId + '-' + index;
-
         // Deselect all the selections.
         selectionElement.children().attr('data-active-selection', null).attr('id', '');
 
-        // Select only this suggestion and assign it the id.
-        element.attr('data-active-selection', true).attr('id', itemId);
+        index = wrapListIndex(index, selectionElement.children('[aria-selected=true]').length);
+        if (index > -1) {
+            // Find the specified element.
+            var element = $(selectionElement.children('[aria-selected=true]').get(index));
+            // Create an id we can assign to this element.
+            var itemId = state.selectionId + '-' + index;
 
-        // Tell the input field it has a new active descendant so the item is announced.
-        selectionElement.attr('aria-activedescendant', itemId);
-        selectionElement.attr('data-active-value', element.attr('data-value'));
+            // Select only this suggestion and assign it the id.
+            element.attr('data-active-selection', true).attr('id', itemId);
+
+            // Tell the input field it has a new active descendant so the item is announced.
+            selectionElement.attr('aria-activedescendant', itemId);
+            selectionElement.attr('data-active-value', element.attr('data-value'));
+        } else {
+            selectionElement.removeAttr('aria-activedescendant');
+            selectionElement.removeAttr('data-active-value');
+        }
 
         return $.Deferred().resolve();
     };
@@ -140,6 +145,58 @@ define([
     };
 
     /**
+     * Set the selection container ARIA attributes according to whether it has selectable items.
+     *
+     * @param   {Object} options
+     * @param   {Object} state
+     * @param   {jQuery} selectionElement
+     * @param   {Array} items
+     */
+    var updateSelectionRegionAccessibility = function(options, state, selectionElement, items) {
+        if (items.length) {
+            selectionElement.attr('aria-labelledby', state.selectionId + '-label');
+            selectionElement.attr('role', 'listbox');
+            selectionElement.attr('tabindex', '0');
+
+            if (options.multiple) {
+                selectionElement.attr('aria-multiselectable', 'true');
+            } else {
+                selectionElement.removeAttr('aria-multiselectable');
+            }
+
+            if (state.required) {
+                selectionElement.attr('aria-required', 'true');
+            } else {
+                selectionElement.removeAttr('aria-required');
+            }
+            return;
+        }
+
+        // The region is about to lose its tabindex. If it has focus, the browser would move focus to the
+        // body, so note it first and move focus to the input afterwards.
+        var regionHadFocus = document.activeElement === selectionElement[0];
+
+        selectionElement.removeAttr('aria-labelledby');
+        selectionElement.removeAttr('role');
+        selectionElement.removeAttr('tabindex');
+        selectionElement.removeAttr('aria-multiselectable');
+        selectionElement.removeAttr('aria-required');
+        selectionElement.removeAttr('aria-activedescendant');
+        selectionElement.removeAttr('data-active-value');
+
+        var inputElement = document.getElementById(state.inputId);
+        // The input must not point at the region now that it is no longer a listbox.
+        if (inputElement.getAttribute('aria-activedescendant') === state.selectionId) {
+            inputElement.removeAttribute('aria-activedescendant');
+        }
+        if (regionHadFocus) {
+            // Return to the input as the blur left it, with its suggestions closed.
+            closeSuggestions(state);
+            inputElement.focus();
+        }
+    };
+
+    /**
      * Update the element that shows the currently selected items.
      *
      * @method updateSelectionList
@@ -158,6 +215,10 @@ define([
         var newSelection = $(document.getElementById(state.selectionId));
 
         if (!hasItemListChanged(state, items)) {
+            updateSelectionRegionAccessibility(options, state, newSelection, items);
+            if (items.length) {
+                updateActiveSelectionFromState(state);
+            }
             M.util.js_complete(pendingKey);
             return Promise.resolve();
         }
@@ -171,7 +232,10 @@ define([
             // Add it to the page.
             templates.replaceNodeContents(newSelection, html, js);
 
-            updateActiveSelectionFromState(state);
+            updateSelectionRegionAccessibility(options, state, newSelection, items);
+            if (items.length) {
+                updateActiveSelectionFromState(state);
+            }
 
             return;
         })
@@ -267,32 +331,36 @@ define([
         // Count the visible items.
         var length = suggestionsElement.children(':not([aria-hidden])').length;
         // Limit the index to the upper/lower bounds of the list (wrap in both directions).
-        index = index % length;
-        while (index < 0) {
-            index += length;
-        }
-        // Find the specified element.
-        var element = $(suggestionsElement.children(':not([aria-hidden])').get(index));
-        // Find the index of this item in the full list of suggestions (including hidden).
-        var globalIndex = $(suggestionsElement.children('[role=option]')).index(element);
-        // Create an id we can assign to this element.
-        var itemId = state.suggestionsId + '-' + globalIndex;
+        index = wrapListIndex(index, length);
 
         // Deselect all the suggestions.
         suggestionsElement.children().attr('aria-selected', false).attr('id', '');
-        // Select only this suggestion and assign it the id.
-        element.attr('aria-selected', true).attr('id', itemId);
-        // Tell the input field it has a new active descendant so the item is announced.
-        inputElement.attr('aria-activedescendant', itemId);
 
-        // Scroll it into view.
-        var scrollPos = element.offset().top
-                       - suggestionsElement.offset().top
-                       + suggestionsElement.scrollTop()
-                       - (suggestionsElement.height() / 2);
-        return suggestionsElement.animate({
-            scrollTop: scrollPos
-        }, 100).promise();
+        if (index > -1) {
+            // Find the specified element.
+            var element = $(suggestionsElement.children(':not([aria-hidden])').get(index));
+            // Find the index of this item in the full list of suggestions (including hidden).
+            var globalIndex = $(suggestionsElement.children('[role=option]')).index(element);
+            // Create an id we can assign to this element.
+            var itemId = state.suggestionsId + '-' + globalIndex;
+
+            // Select only this suggestion and assign it the id.
+            element.attr('aria-selected', true).attr('id', itemId);
+            // Tell the input field it has a new active descendant so the item is announced.
+            inputElement.attr('aria-activedescendant', itemId);
+            // Scroll it into view.
+            var scrollPos = element.offset().top
+                - suggestionsElement.offset().top
+                + suggestionsElement.scrollTop()
+                - (suggestionsElement.height() / 2);
+            return suggestionsElement.animate({
+                scrollTop: scrollPos
+            }, 100).promise();
+        } else {
+            // No suggestion is active, so the input has no active descendant.
+            inputElement.removeAttr('aria-activedescendant');
+        }
+        return $.Deferred().resolve();
     };
 
     /**
@@ -316,6 +384,9 @@ define([
      * @return {Integer} The resulting index with necessary wrapping applied.
      */
     var wrapListIndex = function(index, length) {
+        if (!length) {
+            return -1;
+        }
         index = index % length;
         while (index < 0) {
             index += length;
@@ -332,7 +403,7 @@ define([
      */
     var getNextEnabledItem = function(current, suggestions) {
         var nextIndex = wrapListIndex(current + 1, suggestions.length);
-        if (suggestions[nextIndex].getAttribute('aria-disabled')) {
+        if (nextIndex > -1 && suggestions[nextIndex].getAttribute('aria-disabled')) {
             return getNextEnabledItem(nextIndex, suggestions);
         }
         return nextIndex;
@@ -347,7 +418,7 @@ define([
      */
     var getPreviousEnabledItem = function(current, suggestions) {
         var previousIndex = wrapListIndex(current - 1, suggestions.length);
-        if (suggestions[previousIndex].getAttribute('aria-disabled')) {
+        if (previousIndex > -1 && suggestions[previousIndex].getAttribute('aria-disabled')) {
             return getPreviousEnabledItem(previousIndex, suggestions);
         }
         return previousIndex;
@@ -481,8 +552,12 @@ define([
             // Announce the list of suggestions was closed.
             inputElement.attr('aria-expanded', false);
         }
-        // Read the current list of selections.
-        inputElement.attr('aria-activedescendant', state.selectionId);
+        // Read the current list of selections, while there is one.
+        if (document.getElementById(state.selectionId)?.getAttribute('role') === 'listbox') {
+            inputElement.attr('aria-activedescendant', state.selectionId);
+        } else {
+            inputElement.removeAttr('aria-activedescendant');
+        }
 
         // Hide the suggestions list (from screen readers too).
         Aria.hide(suggestionsElement.get());
