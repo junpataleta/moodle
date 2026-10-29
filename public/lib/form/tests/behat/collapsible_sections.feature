@@ -11,10 +11,10 @@ Feature: Collapsible form sections
       | Course 1 | C1        | topics |
     And I am on the "C1" "course editing" page logged in as "admin"
     When I click on "Expand all" "link" in the "region-main" "region"
-    And I wait until "//*[@id='id_completionhdrcontainer'][contains(concat(' ', @class, ' '), ' show ')]" "xpath_element" exists
+    And I wait until the "Completion tracking" form section is expanded
     Then the "aria-expanded" attribute of "Completion tracking" "button" should contain "true"
     And I press "Completion tracking"
-    And I wait until "//*[@id='id_completionhdrcontainer'][not(contains(concat(' ', @class, ' '), ' show '))]" "xpath_element" exists
+    And I wait until the "Completion tracking" form section is collapsed
     And the "aria-expanded" attribute of "Completion tracking" "button" should contain "false"
 
   @javascript
@@ -25,7 +25,7 @@ Feature: Collapsible form sections
     And I log in as "admin"
     And I navigate to "Users > Accounts > Add a new user" in site administration
     And I press "Expand all"
-    And I wait until "//*[@id='id_moodle_optionalcontainer'][contains(concat(' ', @class, ' '), ' show ')]" "xpath_element" exists
+    And I wait until the "Optional" form section is expanded
     And I set the following fields to these values:
       | Username      | s1                |
       | First name    | Jane              |
@@ -38,7 +38,7 @@ Feature: Collapsible form sections
     # direct click. This must happen last: Behat's "I set the following fields" step always
     # re-expands every section first, which would otherwise undo this.
     And I press "User picture"
-    And I wait until "//*[@id='id_moodle_picturecontainer'][not(contains(concat(' ', @class, ' '), ' show '))]" "xpath_element" exists
+    And I wait until the "User picture" form section is collapsed
     When I press "Create user"
     Then the "aria-expanded" attribute of "User picture" "button" should contain "false"
     And the "aria-expanded" attribute of "Optional" "button" should contain "true"
@@ -48,9 +48,9 @@ Feature: Collapsible form sections
     Given I log in as "admin"
     When I navigate to "Users > Accounts > Add a new user" in site administration
     And I press "General"
-    And I wait until "//fieldset[.//h3[normalize-space()='General']]//div[contains(concat(' ', @class, ' '), ' fcontainer ')][not(contains(concat(' ', @class, ' '), ' show '))]" "xpath_element" exists
+    And I wait until the "General" form section is collapsed
     And I press "Create user"
-    And I wait until "//fieldset[.//h3[normalize-space()='General']]//div[contains(concat(' ', @class, ' '), ' fcontainer ')][contains(concat(' ', @class, ' '), ' show ')]" "xpath_element" exists
+    And I wait until the "General" form section is expanded
     Then the "aria-expanded" attribute of "General" "button" should contain "true"
 
   @javascript
@@ -58,9 +58,9 @@ Feature: Collapsible form sections
     Given I log in as "admin"
     When I navigate to "Users > Accounts > Add a new user" in site administration
     And I press "Expand all"
-    And I wait until "//fieldset[.//h3[normalize-space()='General']]//div[contains(concat(' ', @class, ' '), ' fcontainer ')][contains(concat(' ', @class, ' '), ' show ')]" "xpath_element" exists
+    And I wait until the "General" form section is expanded
     And I press "Collapse all"
-    And I wait until "//fieldset[.//h3[normalize-space()='General']]//div[contains(concat(' ', @class, ' '), ' fcontainer ')][not(contains(concat(' ', @class, ' '), ' show '))]" "xpath_element" exists
+    And I wait until the "General" form section is collapsed
     And I press "Create user"
-    And I wait until "//fieldset[.//h3[normalize-space()='General']]//div[contains(concat(' ', @class, ' '), ' fcontainer ')][contains(concat(' ', @class, ' '), ' show ')]" "xpath_element" exists
+    And I wait until the "General" form section is expanded
     Then the "aria-expanded" attribute of "General" "button" should contain "true"

@@ -126,6 +126,50 @@ class behat_forms extends behat_base {
     }
 
     /**
+     * Waits until a collapsible form section has finished expanding or collapsing.
+     *
+     * Bootstrap sets aria-expanded on the section's toggle when the animation starts, and ignores any
+     * toggle until it ends, so a scenario that acts on the section again has to wait for the end.
+     *
+     * @Given /^I wait until the "(?P<section_string>(?:[^"]|\\")*)" form section is (?P<state_string>expanded|collapsed)$/
+     * @param string $section The name of the section, as shown in its heading
+     * @param string $state Either "expanded" or "collapsed"
+     */
+    public function i_wait_until_form_section_is(string $section, string $state): void {
+        $this->require_javascript('Form sections only collapse when JavaScript is enabled');
+
+        // Sections can hold fieldsets of their own, so match the section's own legend and container.
+        $containerxpath = "./div[contains(concat(' ', normalize-space(@class), ' '), ' fcontainer ')]";
+        $sectionfieldset = null;
+        foreach ($this->find_all('fieldset', $section) as $fieldset) {
+            // The legend is visually hidden, and getText() only returns visible text.
+            $legend = $fieldset->find('xpath', './legend');
+            $legendtext = $legend ? trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($legend->getHtml())))) : '';
+            if ($legendtext === $section && $fieldset->find('xpath', $containerxpath)) {
+                $sectionfieldset = $fieldset;
+                break;
+            }
+        }
+        if (!$sectionfieldset) {
+            throw new ElementNotFoundException($this->getSession(), 'form section', 'name', $section);
+        }
+
+        $expanded = $state === 'expanded';
+        $this->spin(
+            function () use ($sectionfieldset, $containerxpath, $expanded): bool {
+                $container = $sectionfieldset->find('xpath', $containerxpath);
+                return $container
+                    && !$container->hasClass('collapsing')
+                    && $container->hasClass('show') === $expanded;
+            },
+            [],
+            behat_base::get_extended_timeout(),
+            new ExpectationException("The \"{$section}\" form section is not {$state}", $this->getSession()),
+            true,
+        );
+    }
+
+    /**
      * Expands all moodle form fieldsets if they exists.
      *
      * Externalized from i_expand_all_fields to call it from
