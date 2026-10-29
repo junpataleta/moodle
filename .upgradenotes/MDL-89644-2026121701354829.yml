@@ -1,0 +1,9 @@
+issueNumber: MDL-89644
+notes:
+  core_form:
+    - message: >-
+        The `core_form/element-group`, `core_form/element-filemanager` and
+        `core_form/element-filepicker` templates no longer hide their visible
+        label from assistive technology. Themes that override these templates
+        should make the same change.
+      type: changed
