@@ -1,5 +1,11 @@
 {{< core_form/element-template-inline }}
     {{$element}}
-        {{{element.html}}}
+        {{#element.textarea}}
+            {{! The text area inherits required from this template's context, as other form elements do. }}
+            {{{element.htmlbefore}}}{{> core_form/editor_textarea }}{{{element.htmlafter}}}
+        {{/element.textarea}}
+        {{^element.textarea}}
+            {{{element.html}}}
+        {{/element.textarea}}
     {{/element}}
 {{/ core_form/element-template-inline }}

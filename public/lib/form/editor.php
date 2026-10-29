@@ -292,12 +292,28 @@ class MoodleQuickForm_editor extends HTML_QuickForm_element implements templatab
      * @return string
      */
     function toHtml() {
-        global $CFG, $PAGE, $OUTPUT;
-        require_once($CFG->dirroot.'/repository/lib.php');
+        global $OUTPUT;
 
         if ($this->_flagFrozen) {
             return $this->getFrozenHtml();
         }
+
+        $parts = $this->prepare_editor();
+        return $parts['before'] . $OUTPUT->render_from_template('core_form/editor_textarea', $parts['textarea']) .
+            $parts['after'];
+    }
+
+    /**
+     * Sets up the editor on the page and returns what is needed to display it.
+     *
+     * This initialises the editor, so it must only be called once each time the element is displayed.
+     *
+     * @return array with the html before the text area ('before'), the context for the core_form/editor_textarea
+     *     template ('textarea') and the html after it ('after')
+     */
+    protected function prepare_editor(): array {
+        global $CFG, $PAGE;
+        require_once($CFG->dirroot.'/repository/lib.php');
 
         $ctx = $this->_options['context'];
 
@@ -319,8 +335,7 @@ class MoodleQuickForm_editor extends HTML_QuickForm_element implements templatab
             $maxfiles = 0;
         }
 
-        $str = $this->_getTabs();
-        $str .= '<div>';
+        $before = $this->_getTabs() . '<div>';
 
         $editor = editors_get_preferred_editor($format);
         $strformats = format_text_menu();
@@ -438,19 +453,18 @@ class MoodleQuickForm_editor extends HTML_QuickForm_element implements templatab
         $context['value'] = $text;
         $context['format'] = $format;
         $context['formatlabel'] = get_string('editorxformat', 'editor', $this->_label);
+        $context['changelistener'] = !is_null($this->getAttribute('onblur')) && !is_null($this->getAttribute('onchange'));
+        // Whether the field is required comes from the form element template, so it must not be set here.
+        unset($context['required']);
 
-        if (!is_null($this->getAttribute('onblur')) && !is_null($this->getAttribute('onchange'))) {
-            $context['changelistener'] = true;
-        }
-
-        $str .= $OUTPUT->render_from_template('core_form/editor_textarea', $context);
+        $after = '';
 
         // during moodle installation, user area doesn't exist
         // so we need to disable filepicker here.
         if (!during_initial_install() && empty($CFG->adminsetuppending)) {
             // 0 means no files, -1 unlimited
             if ($maxfiles != 0 ) {
-                $str .= html_writer::empty_tag('input', array('type' => 'hidden', 'name' => $elname.'[itemid]',
+                $after .= html_writer::empty_tag('input', array('type' => 'hidden', 'name' => $elname.'[itemid]',
                         'value' => $draftitemid));
 
                 // used by non js editor only
@@ -466,21 +480,33 @@ class MoodleQuickForm_editor extends HTML_QuickForm_element implements templatab
                     'course'=>$PAGE->course->id,
                     'sesskey'=>sesskey(),
                     ));
-                $str .= '<noscript>';
-                $str .= "<div><object type='text/html' data='$editorurl' height='160' width='600' style='border:1px solid #000'></object></div>";
-                $str .= '</noscript>';
+                $after .= '<noscript>';
+                $after .= "<div><object type='text/html' data='$editorurl' height='160' width='600' style='border:1px solid #000'></object></div>";
+                $after .= '</noscript>';
             }
         }
 
+        $after .= '</div>';
 
-        $str .= '</div>';
-
-        return $str;
+        return ['before' => $before, 'textarea' => $context, 'after' => $after];
     }
 
+    #[\Override]
     public function export_for_template(renderer_base $output) {
         $context = $this->export_for_template_base($output);
-        $context['html'] = $this->toHtml();
+        if ($this->_flagFrozen) {
+            $context['html'] = $this->getFrozenHtml();
+            return $context;
+        }
+
+        // The template displays the text area itself, so that it can mark it as required.
+        $parts = $this->prepare_editor();
+        $context['htmlbefore'] = $parts['before'];
+        $context['textarea'] = $parts['textarea'];
+        $context['htmlafter'] = $parts['after'];
+        // Kept for themes that override the element templates.
+        $context['html'] = $parts['before'] . $output->render_from_template('core_form/editor_textarea', $parts['textarea']) .
+            $parts['after'];
         return $context;
     }
 

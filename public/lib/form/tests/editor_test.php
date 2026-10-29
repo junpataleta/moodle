@@ -51,4 +51,54 @@ final class editor_test extends advanced_testcase {
             $element->getFrozenHtml(),
         );
     }
+
+    /**
+     * Test that only a required editor is identified as required to assistive technology.
+     */
+    public function test_required_editor_is_identified(): void {
+        global $PAGE;
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $PAGE->set_url('/');
+        $PAGE->set_context(\context_system::instance());
+
+        $form = new class ('/') extends \moodleform {
+            #[\Override]
+            protected function definition(): void {
+                $mform = $this->_form;
+                $mform->addElement('editor', 'requiredtext', 'Required text');
+                $mform->addRule('requiredtext', get_string('required'), 'required');
+                $mform->addElement('editor', 'optionaltext', 'Optional text');
+                $mform->addElement('editor', 'frozentext', 'Frozen text');
+                $mform->setDefault('frozentext', ['text' => 'Frozen content', 'format' => FORMAT_HTML]);
+                $mform->hardFreeze('frozentext');
+            }
+        };
+        $xpath = $this->get_form_xpath($form->render());
+
+        $required = $xpath->query('//textarea[@id="id_requiredtext"]')->item(0);
+        $this->assertSame('true', $required->getAttribute('aria-required'));
+        // TinyMCE names a required editor by the required marker, as its iframe cannot carry aria-required.
+        $this->assertSame(1, $xpath->query('//*[@id="id_requiredtext_required"]')->length);
+
+        $optional = $xpath->query('//textarea[@id="id_optionaltext"]')->item(0);
+        $this->assertFalse($optional->hasAttribute('aria-required'));
+
+        // A frozen editor still shows its content, and no text area.
+        $this->assertSame(0, $xpath->query('//textarea[@id="id_frozentext"]')->length);
+        $this->assertSame(1, $xpath->query('//*[contains(text(), "Frozen content")]')->length);
+    }
+
+    /**
+     * Load rendered form html for querying.
+     *
+     * @param string $html The rendered form
+     * @return \DOMXPath
+     */
+    private function get_form_xpath(string $html): \DOMXPath {
+        $document = new \DOMDocument();
+        $document->loadHTML($html, LIBXML_NOERROR | LIBXML_NOWARNING);
+        return new \DOMXPath($document);
+    }
 }
