@@ -349,7 +349,7 @@ class ActivityChooserDialogue {
         const module = this.dialogueDom.getClosestChooserOption(target);
         const moduleName = module.dataset.modname;
         const moduleData = this.mappedModules.get(moduleName);
-        if (module.getAttribute('aria-disabled') === 'true') {
+        if (this.dialogueDom.isChooserOptionDisabled(module)) {
             // Keep 'Add' button disabled when only viewing the summary of a disabled option.
             this.selectedModule = null;
             this.dialogueDom.unmarkAllChooserOptionAsSelected();
@@ -421,7 +421,7 @@ class ActivityChooserDialogue {
         if (option === null) {
             return;
         }
-        if (option.getAttribute('aria-disabled') === 'true') {
+        if (this.dialogueDom.isChooserOptionDisabled(option)) {
             return;
         }
         this.selectedModule = option;
@@ -474,16 +474,28 @@ class ActivityChooserDialogue {
         ];
 
         // Handle focus move (automatically handles RTL).
+        // The options are radios, so moving to an option also selects it.
+        // The arrow keys also move to the next or previous option from an option's information or favourite button.
         const handleFocusMove = (method) => (e, data) => {
             const currentOption = this.dialogueDom.getClosestChooserOption(data.originalEvent.target);
             if (currentOption !== null) {
                 data.originalEvent.preventDefault();
                 this.dialogueDom[method](currentOption);
+                this.handleOptionSelection(document.activeElement);
             }
         };
 
         bindings.forEach(({event, method}) => {
             $mainElement.on(event, handleFocusMove(method));
+        });
+
+        // Tab must return to the checked radio, even after arrowing onto a disabled option.
+        mainElement.addEventListener('focusout', (e) => {
+            const container = e.target.closest(selectors.regions.chooserOptions);
+            if (container === null || container.contains(e.relatedTarget)) {
+                return;
+            }
+            this.dialogueDom.restoreChooserOptionsTabStop(container);
         });
 
         // Handle space and enter keys for selection.
@@ -509,6 +521,10 @@ class ActivityChooserDialogue {
             }
             if (e.keyCode === enter) {
                 e.preventDefault();
+                // A disabled option cannot be added, and must not add the option checked before it.
+                if (this.dialogueDom.isChooserOptionDisabled(currentOption)) {
+                    return;
+                }
                 this.submitAddSelectedModule(currentOption);
             }
         });
