@@ -465,11 +465,14 @@ class ActivityChooserDialogue {
         ];
 
         // Handle focus move (automatically handles RTL).
+        // The options are radios, so moving to an option also selects it.
+        // The arrow keys also move to the next or previous option from an option's information or favourite button.
         const handleFocusMove = (method) => (e, data) => {
             const currentOption = this.dialogueDom.getClosestChooserOption(data.originalEvent.target);
             if (currentOption !== null) {
                 data.originalEvent.preventDefault();
                 this.dialogueDom[method](currentOption);
+                this.handleOptionSelection(document.activeElement);
             }
         };
 
