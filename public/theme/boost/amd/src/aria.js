@@ -233,6 +233,9 @@ const dropdownFix = () => {
  * A lot of Bootstrap's out of the box features don't work if dropdown items are not focusable.
  */
 const comboboxFix = () => {
+    // Leave out the autocomplete form element's input, which handles its own keyboard and selection.
+    const managedCombobox = '[role="combobox"]:not(.form-autocomplete-input [role="combobox"])';
+
     document.addEventListener('show.bs.dropdown', e => {
         if (e.relatedTarget.matches('[role="combobox"]')) {
             const combobox = e.relatedTarget;
@@ -277,7 +280,7 @@ const comboboxFix = () => {
 
     // Handling keyboard events for both navigating through and selecting options.
     document.addEventListener('keydown', e => {
-        if (e.target.matches('[role="combobox"][aria-controls]:not([aria-haspopup=dialog])')) {
+        if (e.target.matches(`${managedCombobox}[aria-controls]:not([aria-haspopup=dialog])`)) {
             const combobox = e.target;
             const trigger = e.key;
             let next = null;
@@ -349,7 +352,7 @@ const comboboxFix = () => {
         const option = e.target.closest('[role="listbox"] [role="option"]');
         if (option) {
             const listbox = option.closest('[role="listbox"]');
-            const combobox = document.querySelector(`[role="combobox"][aria-controls="${listbox.id}"]`);
+            const combobox = document.querySelector(`${managedCombobox}[aria-controls="${listbox.id}"]`);
             if (combobox) {
                 selectOption(combobox, option);
             }
