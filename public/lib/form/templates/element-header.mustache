@@ -49,9 +49,12 @@
                 <span class="visually-hidden">{{{header}}}</span>
             </a>
         {{/collapseable}}
-        <h3 class="d-flex align-self-stretch align-items-center mb-0" aria-hidden="true">
-            {{{header}}}
-        </h3>
+        {{! A section without a title has no heading. }}
+        {{#header}}
+            <h3 class="d-flex align-self-stretch align-items-center mb-0">
+                {{{header}}}
+            </h3>
+        {{/header}}
     </div>
     {{{helpbutton}}}
 </div>
