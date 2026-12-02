@@ -307,6 +307,34 @@ class behat_editor_tiny extends behat_base implements \core_behat\settable_edito
     }
 
     /**
+     * Checks the text TinyMCE labels an editor's editable area with.
+     *
+     * TinyMCE sets this text, its iframe_aria_text option, as the label of the editable body in most browsers,
+     * and as the title of the iframe in Firefox. This checks whichever one the browser running the test uses.
+     *
+     * @Then /^the "(?P<editorlocator_string>(?:[^"]|\\")*)" TinyMCE editor label (?P<should_string>should|should not) contain "(?P<value_string>(?:[^"]|\\")*)"$/
+     * @param string $editorlocator The label of the editor's field
+     * @param string $should Either "should" or "should not"
+     * @param string $value The text to look for
+     */
+    public function tiny_editor_label_should_contain(string $editorlocator, string $should, string $value): void {
+        $this->require_tiny_tags();
+
+        $editorid = $this->get_textarea_for_locator($editorlocator)->getAttribute('id');
+        $js = <<<EOF
+            const iframe = instance.iframeElement;
+            resolve(iframe.getAttribute('title') || instance.getBody().getAttribute('aria-label') || '');
+        EOF;
+        $label = (string) $this->evaluate_javascript_for_editor($editorid, $js);
+        if (str_contains($label, $value) !== ($should === 'should')) {
+            throw new ExpectationException(
+                "The label of the \"{$editorlocator}\" TinyMCE editor is \"{$label}\"",
+                $this->getSession(),
+            );
+        }
+    }
+
+    /**
      * Switch to the TinyMCE iframe using a selector.
      *
      * @param string $editorlocator
