@@ -1,0 +1,9 @@
+issueNumber: MDL-89644
+notes:
+  core_form:
+    - message: >-
+        The `core_form/element-header` template no longer hides the section
+        heading from assistive technology, and no longer renders an empty
+        heading for a section without a title. Themes that override this
+        template should make the same change.
+      type: changed
