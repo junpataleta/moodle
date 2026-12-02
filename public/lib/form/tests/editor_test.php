@@ -51,4 +51,36 @@ final class editor_test extends advanced_testcase {
             $element->getFrozenHtml(),
         );
     }
+
+    /**
+     * Test that only a required editor has a required marker that can label it.
+     */
+    public function test_required_editor_has_marker(): void {
+        global $PAGE;
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $PAGE->set_url('/');
+        $PAGE->set_context(\context_system::instance());
+
+        $form = new class ('/') extends \moodleform {
+            #[\Override]
+            protected function definition(): void {
+                $mform = $this->_form;
+                $mform->addElement('editor', 'requiredtext', 'Required text');
+                $mform->addRule('requiredtext', get_string('required'), 'required');
+                $mform->addElement('editor', 'optionaltext', 'Optional text');
+            }
+        };
+
+        $document = new \DOMDocument();
+        $document->loadHTML($form->render(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($document);
+
+        // TinyMCE labels a required editor by its marker, as its iframe cannot carry aria-required.
+        $marker = $xpath->query('//*[@id="id_requiredtext_required"]')->item(0);
+        $this->assertNotNull($marker);
+        $this->assertSame(1, $xpath->query('.//*[@aria-label="' . get_string('required') . '"]', $marker)->length);
+        $this->assertSame(0, $xpath->query('//*[@id="id_optionaltext_required"]')->length);
+    }
 }
