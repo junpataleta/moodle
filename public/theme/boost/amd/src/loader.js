@@ -273,7 +273,7 @@ const enablePopovers = () => {
     }, true);
 
     document.addEventListener('keydown', e => {
-        const {popoverTrigger, helpPopover, helpPopoverTrigger} = getPopoverTriggers(e.target);
+        const {popoverTrigger} = getPopoverTriggers(e.target);
         if (e.key === 'Enter' && popoverTrigger) {
             const popover = Bootstrap.Popover.getOrCreateInstance(popoverTrigger);
             if (!popover._isShown()) {
@@ -290,7 +290,16 @@ const enablePopovers = () => {
                 }
             }
         }
-        if (e.key === 'Tab' && helpPopoverTrigger) {
+    });
+    // Tab out of a help popover is handled in the capture phase too. The focus lock of a modal
+    // also listens in the capture phase and would otherwise move focus to the top of the dialogue
+    // before this runs, since the popover's last link is the last focusable element in the page.
+    document.addEventListener('keydown', e => {
+        if (e.key !== 'Tab') {
+            return;
+        }
+        const {helpPopover, helpPopoverTrigger} = getPopoverTriggers(e.target);
+        if (helpPopoverTrigger) {
             const popoverFocusableElements = getTabbableElements(helpPopover);
             const focusedElementIndex = popoverFocusableElements.indexOf(e.target);
             if (e.shiftKey && focusedElementIndex === 0) {
@@ -309,7 +318,7 @@ const enablePopovers = () => {
                 nextFocusableElement.focus();
             }
         }
-    });
+    }, true);
     document.addEventListener('mousedown', e => {
         // Safari does not focus a <button> when it is pressed, and moves focus away from it instead,
         // which would close its popover before the click handler below can keep it open.
@@ -363,6 +372,19 @@ const enablePopovers = () => {
     document.addEventListener('inserted.bs.popover', e => {
         if (e.target.classList.contains('help-icon')) {
             const tip = Bootstrap.Popover.getOrCreateInstance(e.target).tip;
+            // Bootstrap appends the tip to the body, outside any dialogue the trigger is in. Both
+            // core/modal and YUI dialogues lock focus within it, so focus could not move into
+            // the tip. Move it inside the dialogue. This runs before Bootstrap positions the tip,
+            // and the tip is still found through this map and its trigger.
+            // Use the outermost role="dialog", as content can carry its own, e.g. the file
+            // picker's .row layout, whose child rules would restyle the tip.
+            let dialogue = null;
+            for (let el = e.target.closest('[role="dialog"]'); el; el = el.parentElement?.closest('[role="dialog"]')) {
+                dialogue = el;
+            }
+            if (dialogue) {
+                dialogue.append(tip);
+            }
             helpPopoverTriggers.set(tip, e.target);
             tip.setAttribute('aria-label', e.target.getAttribute('aria-label'));
             // The trigger's aria-describedby points at the tip above. Per the accessible name/
