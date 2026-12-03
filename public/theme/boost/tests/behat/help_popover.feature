@@ -107,3 +107,22 @@ Feature: Using the help popover
     # has focus, because no popover is open for it to dismiss.
     And I press the escape key
     And "New category" "dialogue" should not be visible
+
+  @javascript
+  Scenario: Navigate to a link in a help popover inside a modal using the keyboard
+    Given the following "courses" exist:
+      | fullname | shortname |
+      | Course 1 | C1        |
+    And I am on the "Course 1" "grades > gradebook setup" page logged in as "admin"
+    And I choose the "Add category" item in the "Add" action menu
+    And I click on "Help" "button" in the "Aggregation" "form_row"
+    And "More help" "link" should be visible
+    When I press the tab key
+    Then the focused element is "More help" "link" in the "New category" "dialogue"
+    And "More help" "link" should be visible
+    And I press the shift tab key
+    And the focused element is "Help" "button" in the "Aggregation" "form_row"
+    And I press the tab key
+    And I press the tab key
+    And the focused element is "Aggregation" "field"
+    And "More help" "link" should not be visible
