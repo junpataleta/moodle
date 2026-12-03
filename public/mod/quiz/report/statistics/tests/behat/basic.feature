@@ -42,7 +42,7 @@ Feature: Basic use of the Statistics report
     When I am on the "Quiz 1" "mod_quiz > Statistics report" page logged in as teacher1
     Then I should see "No attempts have been made at this quiz, or all attempts have questions that need manual grading."
     And I should not see "Statistics for question positions"
-    And "Show chart data" "link" should not exist
+    And "Show chart data" "button" should not exist
     And user "student1" has attempted "Quiz 1" with responses:
       | slot | response |
       |   1  | True     |
@@ -61,7 +61,7 @@ Feature: Basic use of the Statistics report
     And I am on the "Quiz 1" "mod_quiz > Statistics report" page logged in as teacher1
     And I press "Show report"
     And I should not see "No questions have been attempted yet"
-    And "Show chart data" "link" should exist
+    And "Show chart data" "button" should exist
 
     # Question A statistics breakdown.
     And "1" row "Q#" column of "questionstatistics" table should contain "1"
