@@ -95,6 +95,7 @@ function(
         CLOSE_BUTTON: '[data-action="closedrawer"]',
         MESSAGE_INDEX: '[data-region="message-index"]',
         MESSAGE_TEXT_AREA: '[data-region="send-message-txt"]',
+        TOGGLE_BUTTON: '[id^="message-drawer-toggle-"]',
     };
 
     /**
@@ -231,6 +232,7 @@ function(
         if (drawerRoot.length) {
             setFocus(root, true);
             Drawer.show(drawerRoot);
+            $(SELECTORS.TOGGLE_BUTTON).attr('aria-expanded', true);
         }
     };
 
@@ -244,6 +246,8 @@ function(
         if (drawerRoot.length) {
             setFocus(root, false);
             Drawer.hide(drawerRoot);
+            // Every way of closing the drawer comes here, not only the toggle button.
+            $(SELECTORS.TOGGLE_BUTTON).attr('aria-expanded', false);
         }
     };
 
