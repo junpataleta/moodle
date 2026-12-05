@@ -121,6 +121,13 @@ Feature: Message send messages
     When I visit "/message/index.php"
     Then "Messages" "heading" should be visible
 
+  Scenario: Closing the messaging drawer with Escape updates its toggle button
+    Given I log in as "student1"
+    And I open messaging
+    And the "aria-expanded" attribute of "Toggle messaging drawer" "button" should contain "true"
+    When I press the escape key
+    Then the "aria-expanded" attribute of "Toggle messaging drawer" "button" should contain "false"
+
   @accessibility
   Scenario: The messages page meets accessibility standards
     Given I log in as "student1"
