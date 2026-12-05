@@ -1,0 +1,10 @@
+issueNumber: MDL-90602
+notes:
+  core_message:
+    - message: >-
+        The `core_message/message_index` template no longer sets
+        `aria-hidden="true"`, `aria-expanded="false"` or `role="region"` on
+        its root element. The first two hid the whole messages page app from
+        assistive technology, and the page is already inside the main region.
+        Themes and plugins that override the template should remove them too.
+      type: changed
