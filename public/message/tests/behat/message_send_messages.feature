@@ -120,3 +120,9 @@ Feature: Message send messages
     Given I log in as "student1"
     When I visit "/message/index.php"
     Then "Messages" "heading" should be visible
+
+  @accessibility
+  Scenario: The messages page meets accessibility standards
+    Given I log in as "student1"
+    When I visit "/message/index.php"
+    Then the page should meet accessibility standards with "best-practice" extra tests
