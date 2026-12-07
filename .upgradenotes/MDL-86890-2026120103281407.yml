@@ -11,10 +11,14 @@ notes:
         `core/form-autocomplete` now adds them only while items are selected.
         Both templates also render a visually hidden element with the id
         `{{selectionId}}-remove-description`, which holds the instruction for
-        removing a selected item. In `core/form_autocomplete_selection_items`
-        and `core/datafilter/autocomplete_selection_items`, each selected item
-        now has `aria-describedby="{{selectionId}}-remove-description"`, using
-        the new `selectionId` context variable. In
+        removing a selected item. `core/datafilter/autocomplete_selection` now
+        also renders the visually hidden live region with the id
+        `{{selectionId}}-announcer` that `core/form_autocomplete_selection`
+        already has, which announces added and removed items. In
+        `core/form_autocomplete_selection_items` and
+        `core/datafilter/autocomplete_selection_items`, each selected item now
+        has `aria-describedby="{{selectionId}}-remove-description"`, using the
+        new `selectionId` context variable. In
         `core/form_autocomplete_input`, the input uses `aria-controls` instead
         of the `list` attribute, and has `aria-required="true"` when the field
         is required. Overrides that are not updated keep working, but miss these
