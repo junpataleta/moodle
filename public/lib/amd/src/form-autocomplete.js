@@ -304,7 +304,10 @@ define([
             }
         });
 
-        const selectedItemText = item[0].childNodes[2].textContent?.trim();
+        // Use the label the user sees, leaving out hidden parts such as the remove icon.
+        const labelNode = item[0].cloneNode(true);
+        labelNode.querySelectorAll('[aria-hidden="true"]').forEach((node) => node.remove());
+        const selectedItemText = labelNode.textContent.trim();
         await announceChanges(state.selectionId, selectedItemText, 'removed');
 
         // Rerender the selection list.
