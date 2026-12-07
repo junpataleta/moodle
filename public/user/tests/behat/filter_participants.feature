@@ -358,7 +358,9 @@ Feature: Course participants can be filtered
 
     # Match Status All ["Inactive"].
     And I click on "Active" "autocomplete_selection"
+    And "Removed Active" "text" should exist in the "Filter 2" "fieldset"
     And I set the field "Type or select..." in the "Filter 2" "fieldset" to "Inactive"
+    And "Added Inactive" "text" should exist in the "Filter 2" "fieldset"
     And I click on "Apply filters" "button"
 
     Then I should see "Student 2" in the "participants" "table"
