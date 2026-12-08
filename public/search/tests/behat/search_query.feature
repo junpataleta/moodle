@@ -20,6 +20,37 @@ Feature: Use global search interface
 
   @javascript
   Scenario: Search from header search box with one result
+    Given I click on "Toggle search input" "button"
+    And I set the field "Search" in the "usernavigation" "region" to "frogs"
+    # Tab past the last search control: the search closes so the next control is not covered.
+    And I press the tab key
+    And the focused element is "Close" "button"
+    And I press the tab key
+    And the focused element is "Perform search" "button"
+    # The control after it differs between Boost and Classic, so only the closed state is checked.
+    And I press the tab key
+    And "Search" "field" in the "usernavigation" "region" should not be visible
+    And the "aria-expanded" attribute of "Toggle search input" "button" should contain "false"
+    # The typed text survives.
+    And I click on "Toggle search input" "button"
+    And the field "Search" in the "usernavigation" "region" matches value "frogs"
+    # Shift+Tab out of the search closes it too.
+    And I press the shift tab key
+    And "Search" "field" in the "usernavigation" "region" should not be visible
+    # Escape closes it, returns focus to the toggle and keeps the text.
+    And I click on "Toggle search input" "button"
+    And the field "Search" in the "usernavigation" "region" matches value "frogs"
+    And I press the escape key
+    And the focused element is "Toggle search input" "button"
+    And "Search" "field" in the "usernavigation" "region" should not be visible
+    And I click on "Toggle search input" "button"
+    And the field "Search" in the "usernavigation" "region" matches value "frogs"
+    # Close clears the text and returns focus to the toggle.
+    And I click on "Close" "button" in the "usernavigation" "region"
+    And the focused element is "Toggle search input" "button"
+    And I click on "Toggle search input" "button"
+    And the field "Search" in the "usernavigation" "region" matches value ""
+    And I click on "Close" "button" in the "usernavigation" "region"
     When I search for "frogs" using the header global search box
     Then I should see "PageName1"
     And I should see "PageDesc1"

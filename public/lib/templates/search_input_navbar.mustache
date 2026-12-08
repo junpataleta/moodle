@@ -19,6 +19,10 @@
 
     Navbar search input template.
 
+    The field closes when focus leaves it or when Escape is pressed, so the
+    navbar controls under it are never focused while hidden. Only the close
+    button clears the text.
+
     Example context (json):
     {
         "action": "https://moodle.local/admin/search.php",
@@ -87,12 +91,18 @@
 
 {{#js}}
 require(
-[],
-function() {
+['theme_boost/bootstrap/collapse'],
+function(Collapse) {
     const container = document.getElementById('searchform-navbar');
-    const opensearch = container.parentElement.querySelector('[data-action="opensearch"]');
+    const wrapper = container.parentElement;
+    const opensearch = wrapper.querySelector('[data-action="opensearch"]');
+    const closesearch = container.querySelector('[data-action="closesearch"]');
     const input = container.querySelector('[data-region="input"]');
     const submit = container.querySelector('[data-action="submit"]');
+    let clearonhide = false;
+    let returnfocus = false;
+
+    const hideSearch = () => Collapse.getOrCreateInstance(container, {toggle: false}).hide();
 
     submit.addEventListener('click', (e) => {
         if (input.value === '') {
@@ -100,9 +110,42 @@ function() {
         }
     });
 
+    // The close link toggles the collapse itself. This only records what to do once it is hidden.
+    // Each path sets both flags, as Bootstrap ignores a hide while it is transitioning.
+    closesearch.addEventListener('click', () => {
+        clearonhide = true;
+        returnfocus = true;
+    });
+
+    // Close when focus moves to another control, so it is never hidden under the field.
+    // A null relatedTarget means focus left the page, so leave the field open then.
+    wrapper.addEventListener('focusout', (e) => {
+        if (container.classList.contains('show') && e.relatedTarget && !wrapper.contains(e.relatedTarget)) {
+            clearonhide = false;
+            returnfocus = false;
+            hideSearch();
+        }
+    });
+
+    container.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && container.classList.contains('show')) {
+            e.preventDefault();
+            clearonhide = false;
+            returnfocus = true;
+            hideSearch();
+        }
+    });
+
     container.addEventListener('hidden.bs.collapse', () => {
         opensearch.classList.remove('d-none');
-        input.value = '';
+        if (clearonhide) {
+            input.value = '';
+        }
+        if (returnfocus) {
+            opensearch.focus();
+        }
+        clearonhide = false;
+        returnfocus = false;
     });
 
     container.addEventListener('show.bs.collapse', () => {
