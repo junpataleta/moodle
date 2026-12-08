@@ -36,6 +36,11 @@ Feature: Use global search interface
     And I click on "Toggle search input" "button"
     And the "aria-expanded" attribute of "Toggle search input" "button" should contain "true"
     And "Search" "field" in the "usernavigation" "region" should be visible
+    And I press the tab key
+    And I press the tab key
+    And the focused element is "Edit mode" "checkbox"
+    And "Search" "field" in the "usernavigation" "region" should not be visible
+    And I click on "Toggle search input" "button"
     And I click on "Close" "button" in the "usernavigation" "region"
     And the "aria-expanded" attribute of "Toggle search input" "button" should contain "false"
     And "Search" "field" in the "usernavigation" "region" should not be visible

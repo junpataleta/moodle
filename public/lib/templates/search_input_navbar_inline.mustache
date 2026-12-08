@@ -20,6 +20,9 @@
     Navbar search input using the inline field design. The field is always
     visible on desktop. On small screens only a toggle button is shown and
     the field expands across the navbar, with a close button inside the field.
+    The expanded field closes when focus leaves it or when Escape is pressed,
+    so the navbar controls under it are never focused while hidden. Only the
+    close button clears the text.
 
     Example context (json):
     {
@@ -99,11 +102,34 @@ require([], function() {
         input.focus();
     });
 
-    closesearch.addEventListener('click', () => {
+    const isexpanded = () => wrapper.classList.contains('expanded');
+
+    const closeSearch = ({clear = false, returnfocus = false} = {}) => {
         wrapper.classList.remove('expanded');
         opensearch.setAttribute('aria-expanded', 'false');
-        input.value = '';
-        opensearch.focus();
+        if (clear) {
+            input.value = '';
+        }
+        if (returnfocus) {
+            opensearch.focus();
+        }
+    };
+
+    closesearch.addEventListener('click', () => closeSearch({clear: true, returnfocus: true}));
+
+    // Close when focus moves to another control, so it is never hidden under the field.
+    // A null relatedTarget means focus left the page, so leave the field open then.
+    wrapper.addEventListener('focusout', (e) => {
+        if (isexpanded() && e.relatedTarget && !wrapper.contains(e.relatedTarget)) {
+            closeSearch();
+        }
+    });
+
+    wrapper.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isexpanded()) {
+            e.preventDefault();
+            closeSearch({returnfocus: true});
+        }
     });
 });
 {{/js}}

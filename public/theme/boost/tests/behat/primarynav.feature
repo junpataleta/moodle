@@ -75,7 +75,7 @@ Feature: Primary navigation
     And ".primary-navigation" "css_element" should not be visible
     And "Search" "field" in the "usernavigation" "region" should not be visible
 
-  @javascript @theme_boost
+  @javascript @theme_boost @accessibility
   Scenario: Users see the primary navigation and a search icon between 992px and 1199px
     Given the following config values are set as admin:
       | enableglobalsearch | 1 |             |
@@ -84,8 +84,37 @@ Feature: Primary navigation
     When I log in as "admin"
     And I click on "Toggle search input" "button"
     Then "Search" "field" in the "usernavigation" "region" should be visible
+    And the "usernavigation" "region" should meet accessibility standards
     And "Side panel" "button" should not be visible
     And I should see "Home" in the ".primary-navigation" "css_element"
+    And I set the field "Search" in the "usernavigation" "region" to "frogs"
+    # Focus leaving the search forwards closes it, so the next control is not covered.
+    And I press the tab key
+    And I press the tab key
+    And the focused element is "Colour mode: Light" "button"
+    And "Search" "field" in the "usernavigation" "region" should not be visible
+    And the "aria-expanded" attribute of "Toggle search input" "button" should contain "false"
+    # The typed text survives.
+    And I click on "Toggle search input" "button"
+    And the field "Search" in the "usernavigation" "region" matches value "frogs"
+    # Focus leaving the search backwards closes it too.
+    And I press the shift tab key
+    And I press the shift tab key
+    And the focused element is "Dashboard" "link"
+    And "Search" "field" in the "usernavigation" "region" should not be visible
+    # Escape closes it, returns focus to the toggle and keeps the text.
+    And I click on "Toggle search input" "button"
+    And the field "Search" in the "usernavigation" "region" matches value "frogs"
+    And I press the escape key
+    And the focused element is "Toggle search input" "button"
+    And "Search" "field" in the "usernavigation" "region" should not be visible
+    And I click on "Toggle search input" "button"
+    And the field "Search" in the "usernavigation" "region" matches value "frogs"
+    # Close clears the text.
+    And I click on "Close" "button" in the "usernavigation" "region"
+    And the focused element is "Toggle search input" "button"
+    And I click on "Toggle search input" "button"
+    And the field "Search" in the "usernavigation" "region" matches value ""
 
   @javascript @theme_boost
   Scenario: Users see the primary navigation and the search field from 1200px
