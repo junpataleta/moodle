@@ -115,3 +115,8 @@ Feature: Message send messages
     And the "disabled" attribute of "textarea[data-region='send-message-txt']" "css_element" should contain "true"
     And the "disabled" attribute of "button[data-action='send-message']" "css_element" should contain "true"
     And the "disabled" attribute of "button[data-action='toggle-emoji-picker']" "css_element" should contain "true"
+
+  Scenario: The messages page shows its heading
+    Given I log in as "student1"
+    When I visit "/message/index.php"
+    Then "Messages" "heading" should be visible
