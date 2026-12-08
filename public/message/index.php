@@ -67,7 +67,7 @@ if ($userid) {
     $url->param('id', $userid);
 }
 $PAGE->set_url($url);
-$PAGE->set_context(context_user::instance($USER->id));
+$PAGE->set_context(context_system::instance());
 $PAGE->set_pagelayout('mydashboard');
 
 $strmessages = get_string('messages', 'message');
