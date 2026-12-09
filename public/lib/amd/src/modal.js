@@ -58,6 +58,7 @@ import * as Prefetch from 'core/prefetch';
 const SELECTORS = {
     CONTAINER: '[data-region="modal-container"]',
     MODAL: '[data-region="modal"]',
+    POPOVER: '.popover',
     HEADER: '[data-region="header"]',
     TITLE: '[data-region="title"]',
     BODY: '[data-region="body"]',
@@ -1066,8 +1067,9 @@ export default class Modal {
         // Listen for clicks on the modal container.
         this.getRoot().click((e) => {
             // If the click wasn't inside the modal element then we should
-            // hide the modal.
-            if (!$(e.target).closest(SELECTORS.MODAL).length) {
+            // hide the modal. A help popover sits in the container beside the
+            // modal element so that focus can reach it, so it counts as inside.
+            if (!$(e.target).closest(`${SELECTORS.MODAL}, ${SELECTORS.POPOVER}`).length) {
                 // The check above fails to detect the click was inside the modal when the DOM tree is already changed.
                 // So, we check if we can still find the container element or not. If not, then the DOM tree is changed.
                 // It's best not to hide the modal in that case.
