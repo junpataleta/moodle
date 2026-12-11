@@ -95,3 +95,8 @@ Feature: Basic use of the Statistics report
     And "3" row "Intended weight" column of "questionstatistics" table should contain "33.33%"
     And "3" row "Effective weight" column of "questionstatistics" table should contain "34.55%"
     And "3" row "Discrimination index" column of "questionstatistics" table should contain "86.60%"
+
+    # The chart data table names its label column after the chart axis.
+    And I click on "Show chart data" "link_or_button"
+    And "1" row "Position" column of "chart-output-htmltable" table should contain "1"
+    And "1" row "Facility index" column of "chart-output-htmltable" table should contain "66.67"
