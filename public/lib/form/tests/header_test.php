@@ -69,4 +69,38 @@ final class header_test extends advanced_testcase {
         $this->assertSame(1, $xpath->query('//fieldset[@id="id_untitled"]')->length);
         $this->assertSame(0, $xpath->query('//fieldset[@id="id_untitled"]//h3')->length);
     }
+
+    /**
+     * Test that a collapsible section has both its collapse button and a heading.
+     */
+    public function test_collapsible_section_has_button_and_heading(): void {
+        global $PAGE;
+
+        $PAGE->set_url('/');
+        $PAGE->set_context(\context_system::instance());
+
+        $form = new class ('/') extends \moodleform {
+            #[\Override]
+            protected function definition(): void {
+                $mform = $this->_form;
+                $mform->addElement('header', 'first', 'Section name');
+                $mform->addElement('text', 'name', 'Name');
+                $mform->setType('name', PARAM_TEXT);
+            }
+        };
+
+        $document = new \DOMDocument();
+        $document->loadHTML($form->render(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($document);
+
+        $button = $xpath->query('//fieldset[@id="id_first"]//a[@role="button"][@aria-controls="id_firstcontainer"]')->item(0);
+        $this->assertNotNull($button);
+        $this->assertSame('Section name', trim($button->textContent));
+
+        // The heading follows the button, and is not hidden from assistive technology.
+        $heading = $xpath->query('following-sibling::h3', $button)->item(0);
+        $this->assertNotNull($heading);
+        $this->assertSame('Section name', trim($heading->textContent));
+        $this->assertSame(0, $xpath->query('ancestor-or-self::*[@aria-hidden="true"]', $heading)->length);
+    }
 }
