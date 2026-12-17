@@ -313,7 +313,7 @@ class MoodleQuickForm_editor extends HTML_QuickForm_element implements templatab
      */
     protected function prepare_editor(): array {
         global $CFG, $PAGE;
-        require_once($CFG->dirroot.'/repository/lib.php');
+        require_once($CFG->dirroot . '/repository/lib.php');
 
         $ctx = $this->_options['context'];
 
@@ -464,8 +464,11 @@ class MoodleQuickForm_editor extends HTML_QuickForm_element implements templatab
         if (!during_initial_install() && empty($CFG->adminsetuppending)) {
             // 0 means no files, -1 unlimited
             if ($maxfiles != 0 ) {
-                $after .= html_writer::empty_tag('input', array('type' => 'hidden', 'name' => $elname.'[itemid]',
-                        'value' => $draftitemid));
+                $after .= html_writer::empty_tag('input', [
+                    'type' => 'hidden',
+                    'name' => $elname . '[itemid]',
+                    'value' => $draftitemid,
+                ]);
 
                 // used by non js editor only
                 $editorurl = new moodle_url("$CFG->wwwroot/repository/draftfiles_manager.php", array(
@@ -481,7 +484,8 @@ class MoodleQuickForm_editor extends HTML_QuickForm_element implements templatab
                     'sesskey'=>sesskey(),
                     ));
                 $after .= '<noscript>';
-                $after .= "<div><object type='text/html' data='$editorurl' height='160' width='600' style='border:1px solid #000'></object></div>";
+                $after .= "<div><object type='text/html' data='$editorurl' height='160' width='600' " .
+                    "style='border:1px solid #000'></object></div>";
                 $after .= '</noscript>';
             }
         }

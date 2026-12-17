@@ -11,4 +11,7 @@ notes:
         id}_required` and a "Required" text alternative, which TinyMCE uses to
         name a required editor. Themes that override these templates should
         follow the same structure.
+        `MoodleQuickForm_editor::export_for_template()` no longer calls
+        `toHtml()`, so subclasses that override `toHtml()` to change the
+        editor's output should also override `export_for_template()`.
       type: changed
