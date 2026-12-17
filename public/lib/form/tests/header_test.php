@@ -69,4 +69,40 @@ final class header_test extends advanced_testcase {
         $this->assertSame(1, $xpath->query('//fieldset[@id="id_untitled"]')->length);
         $this->assertSame(0, $xpath->query('//fieldset[@id="id_untitled"]//h3')->length);
     }
+
+    /**
+     * Test that the heading of a collapsible section contains its collapse button.
+     */
+    public function test_collapsible_section_heading_contains_button(): void {
+        global $PAGE;
+
+        $PAGE->set_url('/');
+        $PAGE->set_context(\context_system::instance());
+
+        $form = new class ('/') extends \moodleform {
+            #[\Override]
+            protected function definition(): void {
+                $mform = $this->_form;
+                $mform->addElement('header', 'first', 'Section name');
+                $mform->addElement('text', 'name', 'Name');
+                $mform->setType('name', PARAM_TEXT);
+            }
+        };
+
+        $document = new \DOMDocument();
+        $document->loadHTML($form->render(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($document);
+
+        $heading = $xpath->query('//fieldset[@id="id_first"]//h3')->item(0);
+        $this->assertNotNull($heading);
+        $this->assertSame(0, $xpath->query('ancestor-or-self::*[@aria-hidden="true"]', $heading)->length);
+
+        // The button names the heading, and the visible text is hidden so the name is read once.
+        $button = $xpath->query('.//a[@role="button"][@aria-controls="id_firstcontainer"]', $heading)->item(0);
+        $this->assertNotNull($button);
+        $this->assertSame('Section name', trim($button->textContent));
+        $visibletext = $xpath->query('./*[@aria-hidden="true"]', $heading)->item(0);
+        $this->assertNotNull($visibletext);
+        $this->assertSame('Section name', trim($visibletext->textContent));
+    }
 }
