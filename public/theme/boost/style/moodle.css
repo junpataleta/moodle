@@ -36448,30 +36448,6 @@ aside[id^=block-region-side-] .block_recentlyaccesseditems .card:nth-of-type(n+4
   color: var(--bs-body-color);
 }
 
-.block_myoverview .content {
-  min-height: 19.35rem;
-}
-.block_myoverview .paged-content-page-container {
-  min-height: 13rem;
-}
-.block_myoverview .summary-image {
-  height: 5rem;
-  width: 5rem;
-  background-position: center;
-  background-size: cover;
-}
-.block_myoverview .list-image {
-  height: 5rem;
-  width: 20rem;
-  background-position: center;
-  background-size: cover;
-}
-@media (max-width: 1199.98px) {
-  .block_myoverview .list-image {
-    width: 100%;
-  }
-}
-
 .block_timeline .paged-content-page-container {
   background-color: var(--bs-body-bg);
 }
