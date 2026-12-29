@@ -1,0 +1,7 @@
+issueNumber: MDL-77742
+notes:
+  core_user:
+    - message: >-
+        The `user_selector_base::search_sql()` method has been deprecated.
+        Please use `user_selector_base::search_sql_with_custom_field()` instead.
+      type: deprecated

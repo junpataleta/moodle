@@ -1,0 +1,10 @@
+issueNumber: MDL-77742
+notes:
+  core_user:
+    - message: >-
+        Added `\core_user\fields::get_sql_part_for_user_searching()` to build
+        the SELECT, JOIN, WHERE and ORDER BY fragments used to search users,
+        including custom profile fields, in an efficient way. The search type
+        can be one of the new `\core_user\fields::USER_SEARCH_STARTS_WITH`,
+        `USER_SEARCH_CONTAINS` or `USER_SEARCH_EXACT_MATCH` constants.
+      type: improved

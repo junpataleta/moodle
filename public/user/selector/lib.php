@@ -22,6 +22,8 @@
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use core_user\fields;
+
 /**
  * The default size of a user selector.
  */
@@ -87,14 +89,54 @@ abstract class user_selector_base {
 
     /** @var boolean Whether to include custom user profile fields */
     protected $includecustomfields = false;
-    /** @var string User fields selects for custom fields. */
+    /**
+     * @var string User fields selects for custom fields.
+     * @deprecated since 6.0. Get what you need from $userfields instead.
+     */
+    #[\core\attribute\deprecated(
+        replacement: 'user_selector_base::$userfields',
+        since: '6.0',
+        reason: 'No longer required',
+        mdl: 'MDL-77742',
+    )]
     protected $userfieldsselects = '';
-    /** @var string User fields join for custom fields. */
+    /**
+     * @var string User fields join for custom fields.
+     * @deprecated since 6.0. Get what you need from $userfields instead.
+     */
+    #[\core\attribute\deprecated(
+        replacement: 'user_selector_base::$userfields',
+        since: '6.0',
+        reason: 'No longer required',
+        mdl: 'MDL-77742',
+    )]
     protected $userfieldsjoin = '';
-    /** @var array User fields params for custom fields. */
+    /**
+     * @var array User fields params for custom fields.
+     * @deprecated since 6.0. Get what you need from $userfields instead.
+     */
+    #[\core\attribute\deprecated(
+        replacement: 'user_selector_base::$userfields',
+        since: '6.0',
+        reason: 'No longer required',
+        mdl: 'MDL-77742',
+    )]
     protected $userfieldsparams = [];
-    /** @var array User fields mappings for custom fields. */
+    /**
+     * @var array User fields mappings for custom fields.
+     * @deprecated since 6.0. Get what you need from $userfields instead.
+     */
+    #[\core\attribute\deprecated(
+        replacement: 'user_selector_base::$userfields',
+        since: '6.0',
+        reason: 'No longer required',
+        mdl: 'MDL-77742',
+    )]
     protected $userfieldsmappings = [];
+    /**
+     * @var fields information about the profile fields being displayed and searched in this user selector.
+     */
+    protected fields $userfields;
 
     /**
      * Constructor. Each subclass must have a constructor with this signature.
@@ -134,16 +176,17 @@ abstract class user_selector_base {
 
         // Populate the list of additional user identifiers to display.
         if ($this->includecustomfields) {
-            $userfieldsapi = \core_user\fields::for_identity($this->accesscontext)->with_name();
-            $this->extrafields = $userfieldsapi->get_required_fields([\core_user\fields::PURPOSE_IDENTITY]);
+            $this->userfields = fields::for_identity($this->accesscontext)->with_name();
+            $this->extrafields = $this->userfields->get_required_fields([fields::PURPOSE_IDENTITY]);
             [
                 'selects' => $this->userfieldsselects,
                 'joins' => $this->userfieldsjoin,
                 'params' => $this->userfieldsparams,
                 'mappings' => $this->userfieldsmappings
-            ] = (array) $userfieldsapi->get_sql('u', true, '', '', false);
+            ] = (array) $this->userfields->get_sql('u', true, '', '', false);
         } else {
-            $this->extrafields = \core_user\fields::get_identity_fields($this->accesscontext, false);
+            $this->userfields = fields::for_identity($this->accesscontext, false);
+            $this->extrafields = fields::get_identity_fields($this->accesscontext, false);
         }
 
         if (isset($options['exclude']) && is_array($options['exclude'])) {
@@ -471,7 +514,7 @@ abstract class user_selector_base {
         // Raw list of fields.
         $fields = array('id');
         // Add additional name fields.
-        $fields = array_merge($fields, \core_user\fields::get_name_fields(), $this->extrafields);
+        $fields = array_merge($fields, fields::get_name_fields(), $this->extrafields);
 
         // Prepend the table alias.
         if ($u) {
@@ -488,11 +531,44 @@ abstract class user_selector_base {
      * @param string $search the text to search for.
      * @param string $u the table alias for the user table in the query being
      *      built. May be ''.
+     * @return array an array with five elements:
+     *      1: a fragment of SQL of SELECT user fields
+     *      2: a fragment of SQL to go in the JOIN of clause the query
+     *      3: a fragment of SQL to go in the WHERE clause of the query
+     *      4: a fragment of SQL sort to go in the ORDER BY clause of the query
+     *      5: an array containing any required parameters. This uses named placeholders.
+     */
+    protected function search_sql_with_custom_field(
+        string $search,
+        string $u
+    ): array {
+        return $this->userfields->get_sql_part_for_user_searching(
+            $search,
+            $u,
+            $this->searchtype,
+            $this->exclude,
+            $this->validatinguserids
+        );
+    }
+
+    /**
+     * Returns an array with SQL to perform a search and the params that go into it.
+     *
+     * @param string $search the text to search for.
+     * @param string $u the table alias for the user table in the query being
+     *      built. May be ''.
      * @return array an array with two elements, a fragment of SQL to go in the
      *      where clause the query, and an array containing any required parameters.
      *      this uses ? style placeholders.
+     * @deprecated since Moodle 6.0.
      */
+    #[\core\attribute\deprecated(
+        replacement: 'search_sql_with_custom_field',
+        since: '6.0',
+        mdl: 'MDL-77742',
+    )]
     protected function search_sql(string $search, string $u): array {
+        \core\deprecation::emit_deprecation_if_present(__FUNCTION__);
         $extrafields = $this->includecustomfields
             ? array_values($this->userfieldsmappings)
             : $this->extrafields;
@@ -837,13 +913,20 @@ class group_members_selector extends groups_user_selector_base {
      * @return array
      */
     public function find_users($search) {
-        list($wherecondition, $params) = $this->search_sql($search, 'u');
+        [$select, $joinsql, $wherecondition, $sort, $params] = $this->search_sql_with_custom_field(
+            $search,
+            'u'
+        );
 
-        list($sort, $sortparams) = users_order_by_sql('u', $search, $this->accesscontext, $this->userfieldsmappings);
-
-        $roles = groups_get_members_by_role($this->groupid, $this->courseid,
-                $this->userfieldsselects . ', gm.component',
-                $sort, $wherecondition, array_merge($params, $sortparams, $this->userfieldsparams), $this->userfieldsjoin);
+        $roles = groups_get_members_by_role(
+            $this->groupid,
+            $this->courseid,
+            $select . ', gm.component',
+            $sort,
+            $wherecondition,
+            $params,
+            $joinsql
+        );
 
         return $this->convert_array_format($roles, $search);
     }
@@ -968,7 +1051,7 @@ class group_non_members_selector extends groups_user_selector_base {
             $DB->get_in_or_equal($context->get_parent_context_ids(true), SQL_PARAMS_NAMED, 'relatedctx');
 
         // Get the search condition.
-        list($searchcondition, $searchparams) = $this->search_sql($search, 'u');
+        [$select, $joinsql, $wherecondition, $sort, $params] = $this->search_sql_with_custom_field($search, 'u');
 
         // Build the SQL.
         $enrolledjoin = get_enrolled_join($context, 'u.id');
@@ -978,10 +1061,10 @@ class group_non_members_selector extends groups_user_selector_base {
         $wheres[] = 'u.deleted = 0';
         $wheres[] = 'gm.id IS NULL';
         $wheres = implode(' AND ', $wheres);
-        $wheres .= ' AND ' . $searchcondition;
+        $wheres .= ' AND ' . $wherecondition;
 
         $fields = "SELECT r.id AS roleid, u.id AS userid,
-                          " . $this->userfieldsselects . ",
+                          " . $select . ",
                           (SELECT count(igm.groupid)
                              FROM {groups_members} igm
                              JOIN {groups} ig ON igm.groupid = ig.id
@@ -991,13 +1074,12 @@ class group_non_members_selector extends groups_user_selector_base {
               LEFT JOIN {role_assignments} ra ON (ra.userid = u.id AND ra.contextid $relatedctxsql AND ra.roleid $roleids)
               LEFT JOIN {role} r ON r.id = ra.roleid
               LEFT JOIN {groups_members} gm ON (gm.userid = u.id AND gm.groupid = :groupid)
-              $this->userfieldsjoin
+              $joinsql
                   WHERE $wheres";
 
-        list($sort, $sortparams) = users_order_by_sql('u', $search, $this->accesscontext, $this->userfieldsmappings);
         $orderby = ' ORDER BY ' . $sort;
 
-        $params = array_merge($searchparams, $roleparams, $relatedctxparams, $enrolledjoin->params, $this->userfieldsparams);
+        $params = array_merge($params, $roleparams, $relatedctxparams, $enrolledjoin->params);
         $params['courseid'] = $this->courseid;
         $params['groupid']  = $this->groupid;
 
@@ -1008,7 +1090,7 @@ class group_non_members_selector extends groups_user_selector_base {
             }
         }
 
-        $rs = $DB->get_recordset_sql("$fields $sql $orderby", array_merge($params, $sortparams));
+        $rs = $DB->get_recordset_sql("$fields $sql $orderby", $params);
         $roles = groups_calculate_role_people($rs, $context);
 
         // Don't hold onto user IDs if we're doing validation.

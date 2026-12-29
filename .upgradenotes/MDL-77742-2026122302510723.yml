@@ -1,0 +1,8 @@
+issueNumber: MDL-77742
+notes:
+  core_user:
+    - message: >-
+        Added `user_selector_base::search_sql_with_custom_field()`, a wrapper
+        around `\core_user\fields::get_sql_part_for_user_searching()` for use by
+        user selectors.
+      type: improved

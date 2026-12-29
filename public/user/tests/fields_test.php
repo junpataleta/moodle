@@ -24,7 +24,16 @@ namespace core_user;
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(\core_user\fields::class)]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\core_user\fields::class, 'get_sql_part_for_user_searching')]
 final class fields_test extends \advanced_testcase {
+    /**
+     * @var object contain user that has custom field.
+     */
+    protected $user1;
+    /**
+     * @var object contain user that has custom field.
+     */
+    protected $user2;
 
     /**
      * Tests getting the user picture fields.
@@ -281,10 +290,10 @@ final class fields_test extends \advanced_testcase {
         $generator->create_custom_profile_field(['datatype' => 'text', 'shortname' => 'b', 'name' => 'B']);
 
         // Create a couple of users. One doesn't have a profile field set, so we can test that.
-        $generator->create_user(['profile_field_a' => 'A1', 'profile_field_b' => 'B1',
+        $this->user1 = $generator->create_user(['profile_field_a' => 'A1', 'profile_field_b' => 'B1',
                 'city' => 'C1', 'department' => 'D1', 'email' => 'e1@example.org',
                 'idnumber' => 'XXX1', 'username' => 'u1']);
-        $generator->create_user(['profile_field_a' => 'A2',
+        $this->user2 = $generator->create_user(['profile_field_a' => 'A2',
                 'city' => 'C2', 'department' => 'D2', 'email' => 'e2@example.org',
                 'idnumber' => 'XXX2', 'username' => 'u2']);
 
@@ -614,5 +623,146 @@ final class fields_test extends \advanced_testcase {
         ]);
 
         $this->assertEquals('FN LN ', $fullname);
+    }
+
+    /**
+     * Test search user with various case.
+     *
+     * @param string $search
+     * @param int $searchtype
+     * @param bool $excludeuserids
+     * @param bool $includeuserids
+     * @param int $expecteduserscount
+     * @param string $expexectexistproperties
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('get_sql_part_for_user_searching_variations_provider')]
+    public function test_get_sql_part_for_user_searching_variations(
+        string $search,
+        int $searchtype,
+        bool $excludeuserids,
+        bool $includeuserids,
+        int $expecteduserscount,
+        string $expexectexistproperties
+    ): void {
+        global $DB;
+        $this->resetAfterTest();
+        $alias = 'u';
+        $fields = $this->init_for_sql_tests();
+        $exuserid = [];
+        $inuserid = [];
+        if ($excludeuserids) {
+            $exuserid = [$this->user1->id];
+        }
+        if ($includeuserids) {
+            $user = $this->getDataGenerator()->create_user([
+                'firstname' => 'Adam',
+                'lastname' => 'Hull',
+            ]);
+            $inuserid = [$user->id];
+        }
+        [$selectsql, $joinsql, $wheresql, $sortsql, $fullparams] = $fields->get_sql_part_for_user_searching(
+            $search,
+            $alias,
+            $searchtype,
+            $exuserid,
+            $inuserid
+        );
+        // Combined query.
+        $sql = "SELECT $alias.id, $selectsql
+                  FROM {user} $alias
+                       $joinsql
+                 WHERE $wheresql
+              ORDER BY $sortsql";
+        $users = $DB->get_records_sql($sql, $fullparams);
+        $this->assertCount($expecteduserscount, $users);
+        foreach ($users as $user) {
+            $this->assertObjectHasProperty($expexectexistproperties, $user);
+        }
+    }
+
+    /**
+     * Data provider for {@see test_get_sql_part_for_user_searching_variations}
+     *
+     * @return array
+     */
+    public static function get_sql_part_for_user_searching_variations_provider(): array {
+        return [
+            'No searching' => ['', fields::USER_SEARCH_STARTS_WITH, false, false, 3, 'city'],
+            'Search with no custom fields' => ['', fields::USER_SEARCH_STARTS_WITH, false, false, 3, 'city'],
+            'Search normal fields' => ['C', fields::USER_SEARCH_STARTS_WITH, false, false, 2, 'city'],
+            'Search contain keyword' => ['Admin', fields::USER_SEARCH_CONTAINS, false, false, 1, 'city'],
+            'Search custom profile fields' => ['A', fields::USER_SEARCH_STARTS_WITH, false, false, 3, 'profile_field_a'],
+            'Search with included user ids' => ['A', fields::USER_SEARCH_STARTS_WITH, false, true, 1, 'profile_field_a'],
+            'Search with excluded user ids' => ['A', fields::USER_SEARCH_STARTS_WITH, true, false, 2, 'profile_field_a'],
+            'Search full match' => ['Adam Hull', fields::USER_SEARCH_EXACT_MATCH, false, true, 1, 'profile_field_a'],
+        ];
+    }
+
+    /**
+     * Test exact match and falsy search text ("0") on standard and custom profile fields.
+     */
+    public function test_get_sql_part_for_user_searching_exact_and_falsy_search(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $fields = $this->init_for_sql_tests();
+        $zerouser = $this->getDataGenerator()->create_user(['city' => '0']);
+
+        $find = function (string $search, int $searchtype) use ($fields, $DB): array {
+            [$selectsql, $joinsql, $wheresql, $sortsql, $params] = $fields->get_sql_part_for_user_searching(
+                $search,
+                'u',
+                $searchtype
+            );
+            return array_keys($DB->get_records_sql(
+                "SELECT u.id, $selectsql FROM {user} u $joinsql WHERE $wheresql ORDER BY $sortsql",
+                $params
+            ));
+        };
+
+        // Exact match on a custom profile field only matches the whole value.
+        $this->assertEquals([$this->user1->id], $find('A1', fields::USER_SEARCH_EXACT_MATCH));
+        $this->assertEquals([], $find('A', fields::USER_SEARCH_EXACT_MATCH));
+        $this->assertEquals([], $find('A%', fields::USER_SEARCH_EXACT_MATCH));
+
+        // A search text of "0" is a real search, not "no search".
+        $this->assertEquals([$zerouser->id], $find('0', fields::USER_SEARCH_EXACT_MATCH));
+    }
+
+    /**
+     * Regression test for MDL-77742.
+     *
+     * The id field must never be included in the text search conditions built by
+     * get_sql_part_for_user_searching(), because id is a numeric column and some DB
+     * drivers (e.g. Postgres) reject LIKE/ILIKE or LOWER() comparisons against it.
+     * This specifically exercises the non-custom-fields code path (as used by
+     * selectors such as the badges and forum subscriber selectors, which do not set
+     * includecustomfields), where id was previously merged into the searchable field
+     * set alongside the name and identity fields.
+     */
+    public function test_get_sql_part_for_user_searching_excludes_id(): void {
+        global $DB;
+        $this->resetAfterTest();
+
+        $user = self::getDataGenerator()->create_user(['firstname' => 'Selena', 'lastname' => 'Searchable']);
+        $fields = fields::for_identity(null, false);
+
+        [$selectsql, $joinsql, $wheresql, $sortsql, $params] = $fields->get_sql_part_for_user_searching(
+            (string) $user->id,
+            'u',
+            fields::USER_SEARCH_CONTAINS
+        );
+
+        // Before the fix, this query would throw a dml_read_exception on Postgres
+        // (bigint id compared with ILIKE against a text pattern).
+        $sql = "SELECT u.id, $selectsql
+                  FROM {user} u
+                       $joinsql
+                 WHERE $wheresql
+              ORDER BY $sortsql";
+        $records = $DB->get_records_sql($sql, $params);
+
+        // Searching by the user's numeric id as text should not match them: id is
+        // excluded from the searchable fields, only name/identity fields are used.
+        $this->assertArrayNotHasKey($user->id, $records);
     }
 }

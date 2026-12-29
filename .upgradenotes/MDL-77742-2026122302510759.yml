@@ -1,0 +1,9 @@
+issueNumber: MDL-77742
+notes:
+  core_user:
+    - message: >-
+        The `user_selector_base::$userfieldsselects`, `$userfieldsjoin`,
+        `$userfieldsparams` and `$userfieldsmappings` properties have been
+        deprecated. Please use the new `user_selector_base::$userfields`
+        property (a `\core_user\fields` object) instead.
+      type: deprecated
