@@ -177,13 +177,11 @@ class block_html extends block_base {
                 return true;
             }
 
-            // Trust dashboard HTML content when serving the dashboard via web services.
-            if (
-                defined('WS_SERVER') &&
-                WS_SERVER &&
-                !empty($this->page) &&
-                $this->page->pagetype === 'my-index'
-            ) {
+            // The dashboard content may also be fetched for it over a web service or the AJAX service (the flexible
+            // dashboard grid renders its blocks through core_my_get_dashboard). In every case the page must be this
+            // user's own private dashboard page, never another user's or a public one.
+            $servedremotely = (defined('WS_SERVER') && WS_SERVER) || (defined('AJAX_SCRIPT') && AJAX_SCRIPT);
+            if ($servedremotely && !empty($this->page) && $this->page->pagetype === 'my-index') {
                 require_once($CFG->dirroot . '/my/lib.php');
                 $usersubpage = my_get_page($USER->id);
                 $usersubpage = $usersubpage->id ?? null;

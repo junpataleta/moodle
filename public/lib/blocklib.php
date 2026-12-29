@@ -1423,7 +1423,7 @@ class block_manager {
         if (has_capability('moodle/role:review', $block->context) or get_overridable_roles($block->context)) {
             $rolesurl = new moodle_url('/admin/roles/permissions.php', array('contextid' => $block->context->id,
                 'returnurl' => $this->page->url->out_as_local_url()));
-            $str = get_string('permissions', 'role');
+            $str = get_string('managepermissions', 'block');
             $controls[] = new action_menu_link_secondary(
                 $rolesurl,
                 new pix_icon('i/permissions', $str, 'moodle', array('class' => 'iconsmall', 'title' => '')),
@@ -1978,6 +1978,18 @@ class block_manager {
             $config->$field = $value;
         }
         $block->instance_config_save($config);
+
+        if (\core_my\local\dashboard::is_dashboard_page($this->page)) {
+            // The flexible dashboard grid owns each block's page position
+            // (block_positions.gridcolumn/gridrow/gridcolumns/gridrows) via
+            // core_my\local\dashboard, not the region/weight/visible fields below - which
+            // block_edit_form hides here for that reason. Falling through would still delete or
+            // overwrite that same block_positions row (matching region/weight/visible against the
+            // instance's own defaults, as a freshly grid-added block always does, deletes it
+            // outright), destroying the grid position data it holds. The block's own configuration
+            // was saved above, which is all this page needs.
+            return;
+        }
 
         $bp = new stdClass;
         $bp->visible = $data->bui_visible;

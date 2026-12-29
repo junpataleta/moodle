@@ -1,0 +1,609 @@
+// Responsive React dashboard using Moodle Design System tokens.
+.core-my-dashboard-page #page.drawers .main-inner {
+    max-width: none;
+}
+
+// core/welcome (public/lib/templates/welcome.mustache) is a shared template rendered by
+// core_renderer::full_header() on any page configured as the site homepage, not just the
+// dashboard. Scope the Moodle Design System spacing to the dashboard layout only, so the
+// classic site-index home page keeps its plain Bootstrap treatment.
+.pagelayout-mydashboard .core-welcome-message {
+    margin-bottom: var(--mds-spacing-md);
+}
+
+.pagelayout-mydashboard .core-welcome-message__text {
+    font-size: var(--mds-font-size-headings-2);
+    font-weight: var(--mds-font-weight-medium);
+    line-height: var(--mds-line-height-headings-2);
+}
+
+.core-my-dashboard-mount,
+.core-my-dashboard-app {
+    width: 100%;
+    min-width: 0;
+}
+
+.core-my-dashboard-loading {
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 100vh;
+    // No top padding: the real grid starts where the placeholder does, so nothing moves on mount.
+    padding-block: 0 var(--mds-spacing-md);
+    overflow: hidden;
+}
+
+.core-my-dashboard-loading__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+    gap: var(--mds-spacing-md);
+}
+
+.core-my-dashboard-loading__tile {
+    min-height: 16rem;
+    padding: var(--mds-spacing-lg);
+    overflow: hidden;
+    background: var(--mds-bg-surface-default);
+    border: var(--mds-stroke-weight-sm) solid var(--mds-border-subtle);
+    border-radius: var(--mds-border-radius-lg);
+}
+
+.core-my-dashboard-loading__heading,
+.core-my-dashboard-loading__line {
+    position: relative;
+    overflow: hidden;
+    background: var(--mds-bg-surface-subtle);
+    border-radius: var(--mds-border-radius-sm);
+}
+
+.core-my-dashboard-loading__heading {
+    width: 45%;
+    height: var(--mds-spacing-lg);
+    margin-bottom: var(--mds-spacing-xl);
+}
+
+.core-my-dashboard-loading__line {
+    width: 75%;
+    height: var(--mds-spacing-sm);
+    margin-bottom: var(--mds-spacing-md);
+}
+
+.core-my-dashboard-loading__line--long {
+    width: 100%;
+}
+
+.core-my-dashboard-loading__line--short {
+    width: 55%;
+}
+
+// A positioned loading grid reuses the real grid and tile classes so the loading state and the
+// real dashboard share the same column count, tile shape and spacing: content simply appears in
+// place once it arrives, instead of a generically shaped placeholder being replaced wholesale.
+//
+// The server-rendered placeholder (core_my\local\dashboard::get_loading_placeholder()) cannot
+// know how wide the grid will be, so it carries every tile's position at each column count as
+// custom properties, and the column count is chosen here from the width of the grid's own
+// container, with the same thresholds as columnsForWidth() in my/js/esm/src/layout.ts. The first
+// paint then already has the shape React measures its way to, at every width, so nothing shifts
+// when the application mounts. The React placeholder sets the same properties inline instead.
+.core-my-dashboard-loading {
+    container-type: inline-size; /* stylelint-disable-line */
+}
+
+.core-my-dashboard-loading__grid--positioned {
+    width: 100%;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    grid-template-rows: repeat(var(--core-my-rows-1), var(--core-my-row-height));
+}
+
+.core-my-dashboard-loading__tile--positioned {
+    min-height: 0;
+    grid-column: var(--core-my-column-1);
+    grid-row: var(--core-my-row-1);
+}
+
+@container (width >= 690px) { /* stylelint-disable-line */
+    .core-my-dashboard-loading__grid--positioned {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: repeat(var(--core-my-rows-2), var(--core-my-row-height));
+    }
+
+    .core-my-dashboard-loading__tile--positioned {
+        grid-column: var(--core-my-column-2);
+        grid-row: var(--core-my-row-2);
+    }
+}
+
+@container (width >= 920px) { /* stylelint-disable-line */
+    .core-my-dashboard-loading__grid--positioned {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-rows: repeat(var(--core-my-rows-4), var(--core-my-row-height));
+    }
+
+    .core-my-dashboard-loading__tile--positioned {
+        grid-column: var(--core-my-column-4);
+        grid-row: var(--core-my-row-4);
+    }
+}
+
+@container (width >= 1921px) { /* stylelint-disable-line */
+    .core-my-dashboard-loading__grid--positioned {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        grid-template-rows: repeat(var(--core-my-rows-6), var(--core-my-row-height));
+    }
+
+    .core-my-dashboard-loading__tile--positioned {
+        grid-column: var(--core-my-column-6);
+        grid-row: var(--core-my-row-6);
+    }
+}
+
+.core-my-dashboard-loading__heading::after,
+.core-my-dashboard-loading__line::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+    background:
+        linear-gradient(
+            90deg,
+            transparent,
+            var(--mds-bg-interactive-secondary-hover),
+            transparent
+        );
+    transform: translateX(-100%);
+    animation: core-my-dashboard-loading 1.5s ease-in-out infinite;
+}
+
+@keyframes core-my-dashboard-loading {
+    100% {
+        transform: translateX(100%);
+    }
+}
+
+.core-my-dashboard-status {
+    padding: var(--mds-spacing-lg);
+    color: var(--mds-text-muted);
+}
+
+// The "Add a block" control above the grid is core's own add-block button (core/add_block_button
+// markup, styled by .btn-add-content in buttons.scss), so it needs no styling here.
+
+.core-my-dashboard-grid {
+    position: relative;
+    display: grid;
+    gap: var(--mds-spacing-md);
+    align-items: stretch;
+    min-width: 0;
+}
+
+.core-my-dashboard-tile {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: visible;
+    color: var(--mds-text-default);
+    background: var(--mds-bg-surface-default);
+    border: var(--mds-stroke-weight-sm) solid var(--mds-border-default);
+    border-radius: var(--mds-border-radius-lg);
+}
+
+// The block's standard actions menu drops down inside its tile. Every tile is a positioned layer
+// (z-index 2, so that a dragged tile can rise above its neighbours) and a later tile paints over
+// an earlier one, so an open menu would otherwise be hidden behind the tile beneath it: a tile
+// holding focus (the menu's trigger or one of its items) is lifted above its siblings.
+.core-my-dashboard-tile:focus-within {
+    z-index: 3;
+}
+
+// A block hidden through the standard menu is still shown while editing, muted as the classic
+// block header shows a hidden block, with the menu's Show action to bring it back. Out of Edit
+// mode it is not loaded at all, and its place in the grid stays empty.
+.core-my-dashboard-tile--hidden {
+    border-style: dashed;
+}
+
+.core-my-dashboard-tile--hidden .core-my-dashboard-tile__title,
+.core-my-dashboard-tile--hidden .core-my-dashboard-tile__content {
+    color: var(--mds-text-subtle);
+}
+
+.core-my-dashboard-tile--active {
+    z-index: 3;
+    box-shadow: 0 var(--mds-spacing-offset) var(--mds-spacing-xs) var(--mds-color-sm);
+    outline: var(--mds-stroke-weight-md) solid var(--mds-focus-default);
+    outline-offset: var(--mds-spacing-offset);
+}
+
+.core-my-dashboard-tile--pointer-dragging {
+    transition: none;
+    will-change: transform, width, height;
+}
+
+.core-my-dashboard-tile--bumped {
+    will-change: transform;
+}
+
+.core-my-dashboard-tile__header {
+    display: flex;
+    gap: var(--mds-spacing-sm);
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--mds-spacing-xs);
+}
+
+.core-my-dashboard-tile__title {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: var(--mds-font-size-headings-5);
+    font-weight: var(--mds-font-weight-medium);
+    line-height: var(--mds-line-height-headings-5);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.core-my-dashboard-tile__actions {
+    display: flex;
+    flex-shrink: 0;
+    gap: var(--mds-spacing-xxs);
+    align-items: center;
+}
+
+.core-my-dashboard-handle-wrapper {
+    position: relative;
+    display: grid;
+    flex: 0 0 var(--mds-scale-1100);
+    place-items: center;
+    width: var(--mds-scale-1100);
+    height: var(--mds-scale-1100);
+}
+
+.core-my-dashboard-handle-wrapper.active {
+    z-index: 5;
+}
+
+.core-my-dashboard-handle-wrapper--resize {
+    flex: 0 0 var(--mds-scale-1100);
+}
+
+// Control icons arrive as $OUTPUT->pix_icon() markup and are rendered as an <i> carrying the
+// glyph's classes (see the Icon component), so the core .icon class's margin is not wanted here;
+// each control sets its own icon size below.
+.core-my-dashboard-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    line-height: 1;
+}
+
+// The move and resize handles are 40px square icon-only touch targets. They use the
+// design system Button's large icon-only size for their padding and corner radius; only the fixed
+// box size is set here, since the Button sizes itself from its icon and padding and has no square
+// touch-target variant (MDL-89740 tracks that gap). The repeated class is specificity, so that the
+// box size wins over the Button's own size styles without naming their internal modifier classes.
+.core-my-dashboard-tile .core-my-dashboard-handle.core-my-dashboard-handle {
+    flex: 0 0 var(--mds-scale-1100);
+    justify-content: center;
+    width: var(--mds-scale-1100);
+    min-width: var(--mds-scale-1100);
+    height: var(--mds-scale-1100);
+    min-height: var(--mds-scale-1100);
+}
+
+.core-my-dashboard-grid .core-my-dashboard-tile .core-my-dashboard-handle.core-my-dashboard-handle i {
+    inline-size: var(--mds-icons-sm);
+    block-size: var(--mds-icons-sm);
+    width: var(--mds-icons-sm);
+    height: var(--mds-icons-sm);
+    font-size: var(--mds-icons-sm);
+}
+
+// The resize handle's corner grip is drawn by the tile itself (see DashboardHandle), not an icon
+// from the theme, so it is sized here like the handle's icon.
+.core-my-dashboard-resize-grip {
+    width: var(--mds-icons-sm);
+    height: var(--mds-icons-sm);
+}
+
+.core-my-dashboard-handle {
+    touch-action: none;
+    user-select: none;
+}
+
+.core-my-dashboard-handle--move {
+    cursor: grab;
+}
+
+.core-my-dashboard-handle--resize {
+    cursor: nwse-resize;
+    background: var(--mds-bg-surface-default);
+    border: var(--mds-stroke-weight-sm) solid var(--mds-border-interactive-secondary-default);
+}
+
+.core-my-dashboard-tile .core-my-dashboard-handle.core-my-dashboard-handle[aria-pressed="true"] {
+    cursor: grabbing;
+    color: var(--mds-text-link-primary-default);
+    background: var(--mds-bg-surface-default);
+    border: var(--mds-stroke-weight-md) solid var(--mds-border-interactive-primary-default);
+}
+
+.core-my-grid-controls {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+}
+
+// The directional controls sit around the active handle as round 32px arrows. They use the design
+// system Button's small icon-only size; as with the handles above, only the fixed, circular box is
+// set here, on the dashboard's own class names (MDL-89740 tracks the missing touch-target variant).
+.core-my-grid-controls .core-my-grid-controls__direction.core-my-grid-controls__direction {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--mds-scale-800);
+    min-width: var(--mds-scale-800);
+    height: var(--mds-scale-800);
+    min-height: var(--mds-scale-800);
+    padding: 0;
+    color: var(--mds-bg-feedback-secondary-dark);
+    pointer-events: auto;
+    background: var(--mds-bg-surface-default);
+    border: var(--mds-stroke-weight-sm) solid var(--mds-border-interactive-secondary-default);
+    border-radius: var(--mds-border-radius-pill);
+}
+
+.core-my-grid-controls .core-my-grid-controls__direction.core-my-grid-controls__direction:hover {
+    color: var(--mds-text-default);
+    background: var(--mds-bg-interactive-secondary-hover);
+}
+
+.core-my-grid-controls .core-my-grid-controls__direction.core-my-grid-controls__direction:active {
+    color: var(--mds-text-default);
+    background: var(--mds-bg-interactive-secondary-default);
+}
+
+.core-my-dashboard-grid .core-my-dashboard-tile .core-my-grid-controls
+.core-my-grid-controls__direction.core-my-grid-controls__direction i {
+    display: block;
+    inline-size: var(--mds-icons-md);
+    block-size: var(--mds-icons-md);
+    width: var(--mds-icons-md);
+    height: var(--mds-icons-md);
+    font-size: var(--mds-icons-md);
+    line-height: 1;
+}
+
+// These place each arrow on the side of the screen it points to, which is the same side in either
+// text direction, so they must not be mirrored.
+/* rtl:begin:ignore */
+.core-my-grid-controls__direction--up {
+    bottom: calc(100% + var(--mds-spacing-xxs));
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.core-my-grid-controls__direction--down {
+    top: calc(100% + var(--mds-spacing-xxs));
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.core-my-grid-controls__direction--left {
+    top: 50%;
+    right: calc(100% + var(--mds-spacing-xxs));
+    transform: translateY(-50%);
+}
+
+.core-my-grid-controls__direction--right {
+    top: 50%;
+    left: calc(100% + var(--mds-spacing-xxs));
+    transform: translateY(-50%);
+}
+/* rtl:end:ignore */
+
+// A block taller than its tile scrolls inside the tile. Scroll chaining is left at its default:
+// once the tile has nothing (more) to scroll, the wheel scrolls the page, as it does over any
+// other element. (overscroll-behavior: contain here would swallow the wheel over every tile,
+// including ones with nothing to scroll, so the page could only be scrolled from the margins.)
+.core-my-dashboard-tile__content {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: var(--mds-spacing-md);
+    overflow: auto;
+}
+
+// Scrolling content with nothing focusable inside takes keyboard focus itself (see DashboardTile).
+// The ring is drawn inside the tile, whose own overflow would clip one drawn outside.
+.core-my-dashboard-tile__content:focus-visible {
+    outline: var(--mds-stroke-weight-md) solid var(--mds-focus-default);
+    outline-offset: calc(var(--mds-stroke-weight-md) * -1);
+}
+
+// Boost's full calendar page sets a fixed, tall day-cell height through a rule scoped to
+// "#region-main .maincalendar .calendarwrapper td > div" (calendar.scss). Classic block regions
+// never rendered inside #region-main, so that rule never reached a Calendar block; the dashboard
+// grid does render inside #region-main, so it is released here - for calendars inside a dashboard
+// tile only, so the full calendar page and the Calendar block on every other page are untouched.
+// The id selector in the original rule outranks any class selector, hence the !important.
+.core-my-dashboard-tile .maincalendar .calendarwrapper td > div {
+    height: auto !important; // stylelint-disable-line declaration-no-important
+}
+
+.core-my-dashboard-tile__dashboard-footer {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: var(--mds-scale-1100);
+    padding: 0;
+}
+
+.core-my-grid-cell {
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--mds-border-radius-lg);
+}
+
+// Rest: a merged run of empty cells in edit mode. Only a dashed outline until hover or keyboard
+// focus, when it says where a block would go, so the grid doesn't fill with plus signs.
+.core-my-grid-cell--available {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--mds-spacing-xs);
+    cursor: pointer;
+    background: transparent;
+    border: var(--mds-stroke-weight-sm) dashed var(--mds-border-interactive-secondary-hover);
+    transition: background-color .15s ease, border-color .15s ease;
+}
+
+// "Add a block here" is a white pill on the tinted cell, so it reads as a control, not a label.
+.core-my-grid-cell__label {
+    display: inline-flex;
+    gap: var(--mds-spacing-xs);
+    align-items: center;
+    max-width: 100%;
+    padding: var(--mds-spacing-xs) var(--mds-spacing-sm);
+    overflow: hidden;
+    font-size: var(--mds-font-size-paragraph-small);
+    font-weight: var(--mds-font-weight-medium);
+    line-height: var(--mds-line-height-paragraph-xs);
+    color: var(--mds-text-feedback-primary);
+    white-space: nowrap;
+    background: var(--mds-bg-surface-default);
+    border-radius: var(--mds-border-radius-pill);
+    opacity: 0;
+    transition: opacity .15s ease;
+}
+
+.core-my-grid-cell__icon {
+    font-size: var(--mds-icons-xs);
+}
+
+// Hover: tinted, with the dashed edge turning primary.
+.core-my-grid-cell--available:hover,
+.core-my-grid-cell--available:focus-visible {
+    background: var(--mds-bg-feedback-primary-light);
+    border-color: var(--mds-border-interactive-primary-hover);
+}
+
+.core-my-grid-cell--available:hover .core-my-grid-cell__label,
+.core-my-grid-cell--available:focus-visible .core-my-grid-cell__label {
+    opacity: 1;
+}
+
+// Keyboard focus: as hover, with a solid 2px focus ring as the cell's own edge.
+.core-my-grid-cell--available:focus-visible {
+    outline: 0;
+    border: var(--mds-stroke-weight-md) solid var(--mds-focus-default);
+}
+
+// Active: every grid unit while a block is moving or resizing, so all the snap points show. Neutral,
+// so the drop preview is the one thing on the grid that stands out. The design's grey is a touch
+// lighter than any token; bg-surface-strong is the nearest, and a token follows the theme (dark mode
+// included) where a literal colour would not.
+//
+// While the drop preview shows, every active cell that is not under it shrinks back by the xs
+// spacing on every side (a clip, so its corners stay round and nothing else on the grid moves), and
+// the cells under it stay full size. Each cell changes a step after the ones nearer the preview
+// (--core-my-preview-distance, 40ms a cell, at most 240ms), so the change ripples outwards from it.
+.core-my-grid-cell--active {
+    background: var(--mds-bg-surface-strong);
+    clip-path: inset(0 round var(--mds-border-radius-lg));
+    transition:
+        clip-path .3s cubic-bezier(.25, .8, .25, 1),
+        background-color .2s ease-out;
+    // 40ms a cell, written as a sixth of 240ms. GridCell caps the distance at six cells, so the
+    // delay never exceeds 240ms.
+    transition-delay: calc(var(--core-my-preview-distance, 0) * 240ms / 6);
+}
+
+.core-my-grid-cell--receded {
+    clip-path: inset(var(--mds-spacing-xs) round var(--mds-border-radius-lg));
+}
+
+// After a click or tap on a handle the cells are where the block goes.
+.core-my-grid-cell--placing {
+    cursor: pointer;
+}
+
+.core-my-grid-cell--placing:hover {
+    background: var(--mds-bg-interactive-secondary-default);
+}
+
+// Drop preview: where the block will land, one cell per grid unit it covers, at full size (Board cell
+// v2's drop preview): bg-feedback-primary-subtle with a soft checker of 8px squares in
+// border-feedback-primary at 35%, with no outline. They are the active cells themselves, which
+// index.tsx marks, so as the block moves the cells it reaches grow back to full size and take the
+// checker.
+.core-my-grid-cell--prospective {
+    --core-my-checker: var(--mds-border-feedback-primary);
+    background-color: var(--mds-bg-feedback-primary-subtle);
+    background-image:
+        conic-gradient(
+            var(--core-my-checker) 25%,
+            transparent 0 50%,
+            var(--core-my-checker) 0 75%,
+            transparent 0
+        );
+    background-size: calc(2 * var(--mds-spacing-xs)) calc(2 * var(--mds-spacing-xs));
+}
+
+// The soft version of the checker, where the browser can mix colours; without it the checker is
+// simply drawn at full strength, which still tells the preview apart by pattern, not colour alone.
+@supports (color: color-mix(in srgb, red 50%, transparent)) {
+    .core-my-grid-cell--prospective {
+        --core-my-checker: color-mix(in srgb, var(--mds-border-feedback-primary) 35%, transparent);
+    }
+}
+
+// A preview cell drawn on its own (not one of the active cells) lets the pointer through.
+.core-my-grid-cell--prospective:not(.core-my-grid-cell--active) {
+    pointer-events: none;
+}
+
+.core-my-dashboard-confirm {
+    width: 100%;
+    max-width: 32rem;
+    padding: var(--mds-spacing-lg);
+    color: var(--mds-text-default);
+    background: var(--mds-bg-surface-default);
+    border: var(--mds-stroke-weight-sm) solid var(--mds-border-default);
+    border-radius: var(--mds-border-radius-xl);
+}
+
+.core-my-dashboard-confirm::backdrop {
+    background: rgba(0, 0, 0, .45);
+}
+
+.core-my-dashboard-confirm h2 {
+    font-size: var(--mds-font-size-headings-4);
+}
+
+.core-my-dashboard-confirm__actions {
+    display: flex;
+    gap: var(--mds-spacing-sm);
+    justify-content: flex-end;
+    margin-top: var(--mds-spacing-lg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .core-my-dashboard-tile,
+    .core-my-grid-cell,
+    .core-my-grid-cell__icon,
+    .core-my-grid-cell__label {
+        transition: none;
+    }
+
+    .core-my-dashboard-loading__heading::after,
+    .core-my-dashboard-loading__line::after {
+        animation: none;
+    }
+}

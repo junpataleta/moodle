@@ -422,7 +422,10 @@ class page_requirements_manager {
                 ],
                 'moodle',
             );
-            $page->requires->yui_module('moodle-core-blocks', 'M.core_blocks.init_dragdrop', [$params], null, true);
+            // The dashboard grid has its own drag and drop and renders no block regions for this one to work on.
+            if (!\core_my\local\dashboard::is_dashboard_page($page)) {
+                $page->requires->yui_module('moodle-core-blocks', 'M.core_blocks.init_dragdrop', [$params], null, true);
+            }
             $page->requires->js_call_amd('core_block/edit', 'init', ['pagehash' => $page->get_edited_page_hash()]);
         }
 
