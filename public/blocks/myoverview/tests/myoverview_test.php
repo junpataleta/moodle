@@ -24,11 +24,11 @@ namespace block_myoverview;
  * @copyright  2019 Juan Leyva <juan@moodle.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+#[\PHPUnit\Framework\Attributes\CoversMethod(\block_myoverview::class, 'get_config_for_external')]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\block_myoverview\local\props_builder::class, 'get_props')]
 final class myoverview_test extends \advanced_testcase {
     /**
      * Test getting block configuration
-     *
-     * @covers \block_myoverview::get_config_for_external
      */
     public function test_get_block_config_for_external(): void {
         global $PAGE, $CFG, $OUTPUT;
@@ -122,8 +122,6 @@ final class myoverview_test extends \advanced_testcase {
      *
      * course/request.php reads the pre-selected category via optional_param('category', ...),
      * so a 'categoryid' key would silently drop the selection. This pins the fix in place.
-     *
-     * @covers \block_myoverview\local\props_builder::get_props
      */
     public function test_get_request_course_url_uses_category_param(): void {
         global $CFG, $PAGE;
@@ -154,8 +152,6 @@ final class myoverview_test extends \advanced_testcase {
      * The mount props are data-only: no language strings travel to the client, the
      * illustration URL resolves to the block's pix asset, and the zero-state is built
      * only for courseless users.
-     *
-     * @covers \block_myoverview\local\props_builder::get_props
      */
     public function test_props_are_minimal_and_zerostate_conditional(): void {
         global $PAGE;
@@ -193,8 +189,6 @@ final class myoverview_test extends \advanced_testcase {
     /**
      * The site default sort follows $CFG->courselistshortnames so the client's sort
      * control only lights up when the user changed something.
-     *
-     * @covers \block_myoverview\local\props_builder::get_props
      */
     public function test_defaultsort_follows_courselistshortnames(): void {
         global $CFG, $PAGE;
@@ -216,8 +210,6 @@ final class myoverview_test extends \advanced_testcase {
      * A stored view preference for a layout the admin has since disabled must fall back
      * to the first enabled layout instead of being exported verbatim, matching the
      * guard the removed output\main class applied.
-     *
-     * @covers \block_myoverview\local\props_builder::get_props
      */
     public function test_view_preference_clamped_to_enabled_layouts(): void {
         global $PAGE;
@@ -242,8 +234,6 @@ final class myoverview_test extends \advanced_testcase {
      * The exported defaultfilter is the grouping a preference-less user starts on: 'all'
      * when enabled, otherwise the ordered fallback — so the client's zero-state and
      * active-control logic work under admin configs whose default is not 'all'.
-     *
-     * @covers \block_myoverview\local\props_builder::get_props
      */
     public function test_defaultfilter_follows_enabled_groupings(): void {
         global $PAGE;
@@ -269,8 +259,6 @@ final class myoverview_test extends \advanced_testcase {
      * A stored customfield grouping preference without a configured field must not be
      * exported (the web service would reject the classification without a field name):
      * both the seeded preference and the enabled filters fall back.
-     *
-     * @covers \block_myoverview\local\props_builder::get_props
      */
     public function test_customfield_grouping_requires_configured_field(): void {
         global $PAGE;
@@ -297,8 +285,6 @@ final class myoverview_test extends \advanced_testcase {
      * attribute escaping and parses back identically, as core/react_autoinit will
      * JSON.parse it (MDL-88287 mount pattern). Exercising the block itself (not a
      * re-implementation of the encode) pins the actual json_encode flags in use.
-     *
-     * @covers \block_myoverview\local\props_builder::get_props
      */
     public function test_mount_props_attribute_roundtrip(): void {
         global $PAGE;

@@ -33,11 +33,10 @@ use block_myoverview\privacy\provider;
  * @copyright  2018 Peter Dias <peter@moodle.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+#[\PHPUnit\Framework\Attributes\CoversMethod(\block_myoverview\privacy\provider::class, 'export_user_preferences')]
 final class provider_test extends \core_privacy\tests\provider_testcase {
     /**
      * Ensure that export_user_preferences returns no data if the user has not visited the myoverview block.
-     *
-     * @covers \block_myoverview\privacy\provider::export_user_preferences
      */
     public function test_export_user_preferences_no_pref(): void {
         $this->resetAfterTest();
@@ -52,8 +51,6 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
      *
      * @param string $type The name of the user preference to get/set
      * @param string $value The value you are storing
-     *
-     * @covers \block_myoverview\privacy\provider::export_user_preferences
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('user_preference_provider')]
     public function test_export_user_preferences($type, $value, $expected): void {
@@ -95,8 +92,6 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
 
     /**
      * Hidden-course preferences are exported with the course shortname in the description.
-     *
-     * @covers \block_myoverview\privacy\provider::export_user_preferences
      */
     public function test_export_user_preferences_with_hidden_courses(): void {
         $this->resetAfterTest();
