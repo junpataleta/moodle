@@ -434,6 +434,27 @@ Feature: Course index depending on role
       | mobile | not be    | Open    | not be   | Open    | not be   |
 
   @javascript
+  Scenario: The current activity is in view when a closed course index is opened
+    Given the following "course" exists:
+      | fullname     | Course 2 |
+      | shortname    | C2       |
+      | numsections  | 30       |
+      | initsections | 1        |
+    And the following "activities" exist:
+      | activity | name          | course | section |
+      | page     | Last activity | C2     | 30      |
+    And the following "course enrolments" exist:
+      | user     | course | role    |
+      | student1 | C2     | student |
+    And the following "user preferences" exist:
+      | user     | preference        | value |
+      | student1 | drawer-open-index | 0     |
+    And I am on the "Last activity" "page activity" page logged in as "student1"
+    And "courseindex-content" "region" should not be visible
+    When I click on "Open course index" "button"
+    Then "Last activity" should be scrolled into view in the course index
+
+  @javascript
   Scenario: Course index is refreshed when we change role.
     When I am on the "C1" "Course" page logged in as "teacher1"
     And I turn editing mode on

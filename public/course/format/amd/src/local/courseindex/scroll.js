@@ -35,7 +35,8 @@
 const hasScrollContainer = (element) => {
     for (let node = element.parentElement; node && node !== document.body; node = node.parentElement) {
         const overflow = window.getComputedStyle(node).overflowY;
-        if ((overflow === 'auto' || overflow === 'scroll') && node.scrollHeight > node.clientHeight) {
+        // A closed drawer has its overflow hidden, but it can still be scrolled by scrollIntoView().
+        if (['auto', 'scroll', 'hidden'].includes(overflow) && node.scrollHeight > node.clientHeight) {
             return true;
         }
     }

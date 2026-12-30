@@ -131,6 +131,38 @@ class behat_courseformat extends behat_base {
     }
 
     /**
+     * Checks that an item is scrolled into view in the course index.
+     *
+     * A visibility check is not enough, as it also passes for items that are scrolled out of view.
+     *
+     * @Then :name should be scrolled into view in the course index
+     * @param string $name The section or activity name.
+     */
+    #[\core\attribute\example('Then "Activity sample 1" should be scrolled into view in the course index')]
+    public function item_should_be_scrolled_into_view_in_the_course_index(string $name): void {
+        $this->require_javascript();
+        $node = $this->get_node_in_container('link', $name, 'region', 'courseindex-content');
+        $xpath = json_encode($node->getXpath());
+        // An item that is scrolled out of view is not the element drawn at its own position.
+        $script = <<<JS
+            return (() => {
+                const item = document.evaluate(
+                    {$xpath}, document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null
+                ).singleNodeValue;
+                const rect = item.getBoundingClientRect();
+                const target = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+                return item.contains(target);
+            })();
+        JS;
+        $this->spin(
+            fn() => $this->evaluate_script($script),
+            [],
+            self::get_timeout(),
+            new ExpectationException("\"{$name}\" is not scrolled into view in the course index", $this->getSession()),
+        );
+    }
+
+    /**
      * Changes the activity visibility using the visibility control on the activity card.
      *
      * The control is only interactive while editing and when the user can change the activity visibility.
